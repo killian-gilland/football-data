@@ -11951,9 +11951,9 @@ match_id,competition,saison,journee,date,heure,dom,ext,statut,buts_dom,buts_ext,
 2627-le-mans-lille,fr-ligue1,2026-27,12,2026-11-28,20:45,le-mans,lille,joue,2,1,1,0,,,,,,,,,,,,,,,,,,,,football-data.org
 2627-nice-troyes,fr-ligue1,2026-27,12,2026-11-28,20:45,nice,troyes,joue,4,1,2,1,,,,,,,,,,,,,,,,,,,,football-data.org
 2627-psg-lorient,fr-ligue1,2026-27,12,2026-11-28,20:45,psg,lorient,joue,2,0,1,0,,,,,,,,,,,,,,,,,,,,football-data.org
-2627-auxerre-marseille,fr-ligue1,2026-27,12,2026-11-29,15:00,auxerre,marseille,a_venir,,,,,,,,,,,,,,,,,3.59462,3.74738,1.928,,,,7,openfootball (calendrier)
+2627-auxerre-marseille,fr-ligue1,2026-27,12,2026-11-29,15:00,auxerre,marseille,joue,0,2,0,2,,,,,,,,,,,,,,,,,,,,football-data.org
 2627-lyon-monaco,fr-ligue1,2026-27,12,2026-11-29,20:45,lyon,monaco,a_venir,,,,,,,,,,,,,,,,,2.34291,3.31178,2.96378,,,,7,openfootball (calendrier)
-2627-toulouse-rennes,fr-ligue1,2026-27,12,2026-11-29,17:15,toulouse,rennes,a_venir,,,,,,,,,,,,,,,,,2.52062,3.54703,2.58712,,,,7,openfootball (calendrier)
+2627-toulouse-rennes,fr-ligue1,2026-27,12,2026-11-29,17:15,toulouse,rennes,joue,3,2,2,0,,,,,,,,,,,,,,,,,,,,football-data.org
 2627-toulouse-psg,fr-ligue1,2026-27,13,2026-12-04,20:45,toulouse,psg,a_venir,,,,,,,,,,,,,,,,,,,,,,,,openfootball (calendrier)
 2627-lens-le-havre,fr-ligue1,2026-27,13,2026-12-05,20:45,lens,le-havre,a_venir,,,,,,,,,,,,,,,,,,,,,,,,openfootball (calendrier)
 2627-lille-auxerre,fr-ligue1,2026-27,13,2026-12-05,17:15,lille,auxerre,a_venir,,,,,,,,,,,,,,,,,,,,,,,,openfootball (calendrier)
