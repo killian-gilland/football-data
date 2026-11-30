@@ -37,6 +37,9 @@ const resultatsSaison = (sc?.matchs ?? []).map((id) => ctx.parId[id]).filter((m)
   const res = p > cn ? "V" : p === cn ? "N" : "D";
   return { id: m.id, j: m.journee, res, tip: `${m.journee}e journée|${ctx.court(m.dom)} ${m.score[0]}-${m.score[1]} ${ctx.court(m.ext)}|${dom ? "à domicile" : "à l'extérieur"}` };
 });
+// Buteurs du club cette saison (football-data.org), s'ils sont disponibles
+const buteursClub = (ctx.lire("joueurs.json")?.joueurs ?? []).filter((j) => j.equipe === eq.id);
+const maxButsClub = Math.max(1, ...buteursClub.map((j) => j.buts));
 const libSeries = { victoires: "victoires de suite", invincibilite: "matchs sans défaite", sans_victoire: "matchs sans victoire", defaites: "défaites de suite" };
 const description = sc
   ? `${eq.nom} en ${meta.competition.nom} ${meta.saison} : ${sc.rang}e avec ${st?.general.pts ?? 0} points. Statistiques, forme, calendrier restant, chances de qualification et historique depuis 1993.`
@@ -192,6 +195,22 @@ const description = sc
               )}
             </div>
           )}
+        </section>
+      )}
+
+      {buteursClub.length > 0 && (
+        <section>
+          <h2>Buteurs et passeurs</h2>
+          <div class="liste-barres">
+            {buteursClub.slice(0, 6).map((j, i) => (
+              <div class="lb-ligne">
+                <span class="lb-nom"><b>{j.nom}</b><span class="tres-discret">{j.passes ? `${j.passes} passe${j.passes > 1 ? "s" : ""} décisive${j.passes > 1 ? "s" : ""}` : "aucune passe décisive"}{j.penalties ? ` · ${j.penalties} penalty${j.penalties > 1 ? "s" : ""}` : ""}</span></span>
+                <span class="piste3"><span class="b3" style={`height:12px;width:${(j.buts / maxButsClub * 100).toFixed(1)}%;--i:${i}`} data-tip={`${j.nom}|${j.buts} but${j.buts > 1 ? "s" : ""}|${j.matchs ? `en ${j.matchs} matchs` : ""}`}></span></span>
+                <b class="lb-val">{j.buts}</b>
+              </div>
+            ))}
+          </div>
+          <a class="lien-suite" href={`/${ctx.slug}/joueurs/`}>Tous les buteurs de {meta.competition.nom} →</a>
         </section>
       )}
 

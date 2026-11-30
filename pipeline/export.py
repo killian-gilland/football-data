@@ -19,6 +19,7 @@ from scipy.stats import poisson
 from . import backtest as bt
 from . import cotes as cotes_mod
 from . import historique as hist
+from . import joueurs as joueurs_mod
 from . import predictions as journal_mod
 from . import simulation as sim_mod
 from .classement import classement, evolution_par_journee, vue_equipes
@@ -37,7 +38,7 @@ SOURCES = [
     {"nom": "openfootball", "url": "https://github.com/openfootball/football.json",
      "usage": "Calendrier de la saison en cours et contrôle croisé des scores", "licence": "CC0 (domaine public)"},
     {"nom": "football-data.org", "url": "https://www.football-data.org/",
-     "usage": "Scores en quasi-direct et résultats du soir (« Football data provided by the Football-Data.org API »)"},
+     "usage": "Scores en quasi-direct, résultats du soir, buteurs et passeurs (« Football data provided by the Football-Data.org API »)"},
 ]
 
 
@@ -84,7 +85,7 @@ def _points_attendus_poisson(l1: np.ndarray, l2: np.ndarray, bareme: dict) -> tu
 
 def construire(comp: Competition, matchs: pd.DataFrame, rapport: dict, alertes: list[str],
                maintenant: datetime | None = None, journal: list[dict] | None = None,
-               logos: dict[str, str] | None = None) -> Sortie:
+               logos: dict[str, str] | None = None, contenus_joueurs: dict[str, bytes] | None = None) -> Sortie:
     maintenant = maintenant or datetime.now(timezone.utc)
     ref = Referentiel(charger_referentiel(comp.referentiel_equipes))
     s = comp.saison_courante
@@ -397,6 +398,9 @@ def construire(comp: Competition, matchs: pd.DataFrame, rapport: dict, alertes: 
                        "dixon_coles_courant": {"domicile": modele_dc.gamma, "rho": modele_dc.rho, "mu": modele_dc.mu}},
     }
 
+    # ---------- Joueurs (buteurs et passeurs) ----------
+    joueurs = joueurs_mod.construire(contenus_joueurs or {}, ref, s)
+
     # ---------- Méta ----------
     logos = logos or {}
     equipes_meta = {e: {"nom": ref.nom(e), "court": ref.court(e), "logo": logos.get(e),
@@ -408,7 +412,7 @@ def construire(comp: Competition, matchs: pd.DataFrame, rapport: dict, alertes: 
         "derniere_journee": derniere_journee, "enrichissements": enrichi,
         "zones": fmt.get("zones", []), "note_format": fmt.get("note"), "bareme": bareme,
         "sources": SOURCES, "equipes": equipes_meta, "equipes_saison": equipes_cur,
-        "modele_principal": principal,
+        "modele_principal": principal, "joueurs_disponibles": joueurs is not None,
         "qualite": {**rapport, "alertes_ingestion": alertes},
     }
     accueil = {"journee_courante": journee_courante, "derniere_journee": derniere_journee,
@@ -425,6 +429,8 @@ def construire(comp: Competition, matchs: pd.DataFrame, rapport: dict, alertes: 
         **fichiers_equipes}
     if cotes is not None:
         fichiers["cotes.json"] = cotes
+    if joueurs is not None:
+        fichiers["joueurs.json"] = joueurs
     return Sortie(fichiers={k: propre(v) for k, v in fichiers.items()}, previsions=previsions)
 
 

@@ -1,0 +1,204 @@
+---
+// Stats individuelles : buteurs, passeurs, meilleur buteur de chaque club, meilleurs buteurs des saisons passées.
+// Données : football-data.org (liste des buteurs). Les passeurs ne sont connus que parmi les buteurs.
+import Base from "../../layouts/Base.astro";
+import Club from "../../components/Club.astro";
+import { competitions, contexte, fmt, lire } from "../../lib/donnees.js";
+
+export function getStaticPaths() {
+  return competitions()
+    .filter((meta) => lire(meta.competition.id, "joueurs.json"))
+    .map((meta) => ({ params: { competition: meta.competition.slug } }));
+}
+const ctx = contexte(Astro.params.competition);
+const { meta } = ctx;
+const d = ctx.lire("joueurs.json");
+const js = d.joueurs;
+const decisifs = (j) => j.buts + j.passes;
+const parMatch = (j) => (j.matchs ? j.buts / j.matchs : null);
+// Rang partagé en cas d'égalité de buts (1, 1, 1, 4…)
+const rangs = js.map((j) => 1 + js.filter((x) => x.buts > j.buts).length);
+const maxButs = Math.max(1, ...js.map((j) => j.buts));
+const buteur = js[0];
+const passeurs = js.filter((j) => j.passes > 0).sort((a, b) => b.passes - a.passes || b.buts - a.buts);
+const maxPasses = Math.max(1, ...passeurs.map((j) => j.passes));
+const decisif = [...js].sort((a, b) => decisifs(b) - decisifs(a) || b.buts - a.buts)[0];
+const totalButs = js.reduce((t, j) => t + j.buts, 0);
+const totalPen = js.reduce((t, j) => t + j.penalties, 0);
+const clubJ = (j) => (j.equipe ? ctx.court(j.equipe) : j.equipe_nom);
+// Meilleur buteur de chaque club de la saison (dans l'ordre du classement)
+const parClub = meta.equipes_saison.map((eid) => {
+  const siens = js.filter((j) => j.equipe === eid);
+  const total = siens.reduce((t, j) => t + j.buts, 0);
+  return { eid, top: siens[0], part: siens[0] && total ? siens[0].buts / total : null };
+});
+const NB_VISIBLES = 25;  // le reste du classement s'affiche à la demande
+const nomsTop = (liste) => liste.filter((j) => j.buts === liste[0]?.buts);
+---
+<Base
+  titre={`Buteurs et passeurs ${meta.competition.nom} ${meta.saison}`}
+  description={`Classement des buteurs et passeurs décisifs de ${meta.competition.nom} ${meta.saison}, meilleur buteur de chaque club et meilleurs buteurs des saisons passées.`}
+  slug={ctx.slug}
+  actif="joueurs"
+>
+  <Fragment slot="tete">
+    <div style="display:grid;gap:6px">
+      <span class="sur-titre">{meta.competition.nom} · {meta.saison}</span>
+      <h1>Buteurs et passeurs</h1>
+      <p>{js.length} joueurs ont marqué cette saison, pour {totalButs} buts dont {totalPen} sur penalty.</p>
+    </div>
+    {buteur && (
+      <div class="affichage">
+        <div>
+          <span class="etiquette">{nomsTop(js).length > 1 ? "Meilleurs buteurs" : "Meilleur buteur"}</span>
+          <span class="valeur" data-compteur>{buteur.buts} <small>buts</small></span>
+          <span class="detail">{nomsTop(js).map((j) => `${j.nom} (${clubJ(j)})`).join(", ")}</span>
+        </div>
+        {passeurs[0] && (
+          <div>
+            <span class="etiquette">Meilleur passeur</span>
+            <span class="valeur" data-compteur>{passeurs[0].passes} <small>passes</small></span>
+            <span class="detail">{passeurs[0].nom} ({clubJ(passeurs[0])})</span>
+          </div>
+        )}
+        <div>
+          <span class="etiquette">Le plus décisif</span>
+          <span class="valeur" data-compteur>{decisifs(decisif)} <small>buts + passes</small></span>
+          <span class="detail">{decisif.nom} ({clubJ(decisif)})</span>
+        </div>
+      </div>
+    )}
+  </Fragment>
+
+  <section class="section">
+    <header>
+      <h2>Classement des buteurs</h2>
+      <p class="discret">Cliquez sur un en-tête de colonne pour trier.</p>
+    </header>
+    <div class="tableau">
+      <table data-triable class="table-joueurs" id="table-buteurs">
+          <thead>
+            <tr>
+              <th class="g">#</th><th class="g">Joueur</th><th class="g cache-mobile">Club</th>
+              <th data-tip="Matchs joués">MJ</th>
+              <th class="g sans-tri cache-mobile" style="min-width:110px"></th>
+              <th>Buts</th>
+              <th class="cache-mobile" data-tip="Buts marqués sur penalty">Pen.</th>
+              <th data-tip="Passes décisives">Passes</th>
+              <th data-tip="Buts + passes décisives">B+P</th>
+              <th class="cache-mobile" data-tip="Buts par match joué">Buts/m</th>
+            </tr>
+          </thead>
+          <tbody>
+            {js.map((j, i) => (
+              <tr>
+                <td class="g rang" data-v={rangs[i]}>{i > 0 && rangs[i] === rangs[i - 1] ? "" : rangs[i]}</td>
+                <td class="g joueur">
+                  <span class="j-nom">{j.nom}</span>
+                  <span class="j-club-mobile">{clubJ(j)}</span>
+                </td>
+                <td class="equipe cache-mobile">{j.equipe ? <a href={ctx.lienEquipe(j.equipe)}><Club id={j.equipe} ctx={ctx} /></a> : j.equipe_nom}</td>
+                <td>{j.matchs ?? "—"}</td>
+                <td class="g cache-mobile"><span class="piste3"><span class="b3" style={`height:10px;width:${(j.buts / maxButs * 100).toFixed(1)}%;--i:${Math.min(i, 12)}`} data-tip={`${j.nom}|${j.buts} but${j.buts > 1 ? "s" : ""}|${j.penalties ? `dont ${j.penalties} sur penalty` : "aucun sur penalty"}`}></span></span></td>
+                <td class="pts">{j.buts}</td>
+                <td class="cache-mobile">{j.penalties || "–"}</td>
+                <td>{j.passes || "–"}</td>
+                <td>{decisifs(j)}</td>
+                <td class="cache-mobile" data-v={parMatch(j) ?? ""}>{fmt.num(parMatch(j), 2)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {js.length > NB_VISIBLES && (
+        <button class="bouton-plus" type="button" data-deplier="table-buteurs" aria-expanded="false">
+          Voir les {js.length} buteurs
+        </button>
+      )}
+    </section>
+
+  <div class="grille-2">
+      {passeurs.length > 0 && (
+        <section class="section">
+          <header>
+            <h2>Passeurs décisifs</h2>
+            <p class="discret">Parmi les joueurs qui ont aussi marqué : notre source ne liste pas ceux qui ont fait des passes sans marquer.</p>
+          </header>
+          <div class="liste-barres">
+            {passeurs.slice(0, 10).map((j, i) => (
+              <div class="lb-ligne">
+                <span class="lb-nom"><b>{j.nom}</b><span class="tres-discret">{clubJ(j)}</span></span>
+                <span class="piste3"><span class="b3" style={`height:12px;width:${(j.passes / maxPasses * 100).toFixed(1)}%;--c:var(--ext);--i:${i}`} data-tip={`${j.nom}|${j.passes} passe${j.passes > 1 ? "s" : ""} décisive${j.passes > 1 ? "s" : ""}|${j.buts} but${j.buts > 1 ? "s" : ""} en plus`}></span></span>
+                <b class="lb-val">{j.passes}</b>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section class="section">
+        <header>
+          <h2>Meilleur buteur de chaque club</h2>
+          <p class="discret">Avec la part des buts de ses joueurs qu'il a marqués.</p>
+        </header>
+        <div class="tableau">
+          <table>
+            <tbody>
+              {parClub.map((c) => (
+                <tr>
+                  <td class="equipe"><a href={ctx.lienEquipe(c.eid)}><Club id={c.eid} ctx={ctx} /></a></td>
+                  <td class="g">{c.top ? c.top.nom : <span class="tres-discret">aucun buteur</span>}</td>
+                  <td class="pts">{c.top?.buts ?? ""}</td>
+                  <td class="tres-discret">{c.part != null ? fmt.pct(c.part) : ""}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+  </div>
+
+  {d.historique.length > 0 && (
+    <section class="section">
+      <header>
+        <h2>Meilleurs buteurs des saisons passées</h2>
+        <p class="discret">Les trois premiers buteurs et le meilleur passeur de chaque saison disponible chez notre source.</p>
+      </header>
+      <div class="tableau">
+        <table>
+          <thead><tr><th class="g">Saison</th><th class="g">1er</th><th class="g cache-mobile">2e</th><th class="g cache-mobile">3e</th><th class="g">Meilleur passeur</th></tr></thead>
+          <tbody>
+            {d.historique.map((h) => (
+              <tr>
+                <td class="g"><b>{h.saison}</b></td>
+                {[0, 1, 2].map((k) => {
+                  const j = h.buteurs[k];
+                  return (
+                    <td class={`g ${k > 0 ? "cache-mobile" : ""}`}>
+                      {j && <span class="j-histo"><span>{j.nom} <b>{j.buts}</b></span><span class="tres-discret">{clubJ(j)}</span></span>}
+                    </td>
+                  );
+                })}
+                <td class="g">{h.passeurs[0] && <span class="j-histo"><span>{h.passeurs[0].nom} <b>{h.passeurs[0].passes}</b></span><span class="tres-discret">{clubJ(h.passeurs[0])}</span></span>}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  )}
+
+  <p class="tres-discret">Source : football-data.org, mise à jour avec le reste du site.</p>
+  <script>
+    // Bouton « Voir les N buteurs » : déplie / replie le classement complet (le tri reste actif).
+    for (const b of document.querySelectorAll("[data-deplier]")) {
+      const t = document.getElementById(b.dataset.deplier);
+      const libelle = b.textContent.trim();
+      b.addEventListener("click", () => {
+        const ouvert = t.classList.toggle("tout");
+        b.setAttribute("aria-expanded", String(ouvert));
+        b.textContent = ouvert ? "Replier le classement" : libelle;
+      });
+    }
+  </script>
+</Base>

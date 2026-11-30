@@ -12,7 +12,7 @@ import sys
 import time
 from datetime import datetime, timezone
 
-from . import export, logos as logos_mod, predictions, stockage
+from . import export, joueurs as joueurs_mod, logos as logos_mod, predictions, stockage
 from .config import DOSSIER_DONNEES, charger_competitions, charger_referentiel
 from .ingestion import ErreurIngestion, ingerer
 from .referentiel import Referentiel
@@ -53,7 +53,12 @@ def executer(cid: str, hors_ligne: bool = False) -> int:
     for a in alertes_logos:
         print(f"[alerte] {a}")
     print(f"Logos : {len(logos)} club(s)" if comp.logos else "Logos : désactivés")
-    sortie = export.construire(comp, res.matchs, rapport_dict, res.alertes, maintenant, journal, logos=logos)
+    contenus_joueurs, alertes_joueurs = joueurs_mod.mettre_a_jour(comp, hors_ligne)
+    for a in alertes_joueurs:
+        print(f"[alerte] {a}")
+    print(f"Buteurs : {len(contenus_joueurs)} saison(s) disponible(s)")
+    sortie = export.construire(comp, res.matchs, rapport_dict, res.alertes, maintenant, journal, logos=logos,
+                               contenus_joueurs=contenus_joueurs)
     dossier = export.ecrire(cid, sortie.fichiers)
     ajoutees = predictions.enregistrer(cid, sortie.previsions, maintenant)
     print(f"Export : {len(sortie.fichiers)} fichiers dans {dossier}")
