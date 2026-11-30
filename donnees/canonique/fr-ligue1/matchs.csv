@@ -11945,15 +11945,15 @@ match_id,competition,saison,journee,date,heure,dom,ext,statut,buts_dom,buts_ext,
 2627-lorient-rennes,fr-ligue1,2026-27,11,2026-11-22,17:15,lorient,rennes,joue,1,1,1,1,12,13,3,3,7,5,11,19,2,2,0,1,2.81442,3.4045,2.40555,3.87298,3.33941,1.96651,7,football-data.co.uk
 2627-marseille-le-mans,fr-ligue1,2026-27,11,2026-11-22,20:45,marseille,le-mans,joue,2,3,2,0,11,19,5,9,2,5,14,11,3,4,0,0,1.44385,4.68733,6.19131,1.44899,4.57076,6.30589,7,football-data.co.uk
 2627-paris-fc-angers,fr-ligue1,2026-27,11,2026-11-22,15:00,paris-fc,angers,joue,4,0,0,0,18,9,9,1,10,2,17,12,1,1,0,0,1.31252,5.23087,8.74821,1.29213,5.47764,9.05749,7,football-data.co.uk
-2627-brest-paris-fc,fr-ligue1,2026-27,12,2026-11-27,20:45,brest,paris-fc,joue,1,0,1,0,,,,,,,,,,,,,,,,,,,,football-data.org
-2627-angers-lens,fr-ligue1,2026-27,12,2026-11-28,17:15,angers,lens,joue,2,5,1,1,,,,,,,,,,,,,,,,,,,,football-data.org
-2627-le-havre-strasbourg,fr-ligue1,2026-27,12,2026-11-28,20:45,le-havre,strasbourg,joue,1,3,0,1,,,,,,,,,,,,,,,,,,,,football-data.org
-2627-le-mans-lille,fr-ligue1,2026-27,12,2026-11-28,20:45,le-mans,lille,joue,2,1,1,0,,,,,,,,,,,,,,,,,,,,football-data.org
-2627-nice-troyes,fr-ligue1,2026-27,12,2026-11-28,20:45,nice,troyes,joue,4,1,2,1,,,,,,,,,,,,,,,,,,,,football-data.org
-2627-psg-lorient,fr-ligue1,2026-27,12,2026-11-28,20:45,psg,lorient,joue,2,0,1,0,,,,,,,,,,,,,,,,,,,,football-data.org
-2627-auxerre-marseille,fr-ligue1,2026-27,12,2026-11-29,15:00,auxerre,marseille,joue,0,2,0,2,,,,,,,,,,,,,,,,,,,,football-data.org
-2627-lyon-monaco,fr-ligue1,2026-27,12,2026-11-29,20:45,lyon,monaco,joue,1,3,1,1,,,,,,,,,,,,,,,,,,,,football-data.org
-2627-toulouse-rennes,fr-ligue1,2026-27,12,2026-11-29,17:15,toulouse,rennes,joue,3,2,2,0,,,,,,,,,,,,,,,,,,,,football-data.org
+2627-brest-paris-fc,fr-ligue1,2026-27,12,2026-11-27,20:45,brest,paris-fc,joue,1,0,1,0,17,18,3,8,3,5,9,14,2,3,0,0,3.35086,3.36895,2.14012,3.18031,3.33296,2.2183,7,football-data.co.uk
+2627-angers-lens,fr-ligue1,2026-27,12,2026-11-28,17:15,angers,lens,joue,2,5,1,1,11,22,4,8,3,2,10,14,1,1,0,0,4.60257,3.9458,1.68767,4.69624,3.89581,1.68962,7,football-data.co.uk
+2627-le-havre-strasbourg,fr-ligue1,2026-27,12,2026-11-28,20:45,le-havre,strasbourg,joue,1,3,0,1,10,26,2,14,5,3,12,10,0,2,1,0,3.12415,3.48374,2.1842,3.38332,3.54056,2.05659,7,football-data.co.uk
+2627-le-mans-lille,fr-ligue1,2026-27,12,2026-11-28,20:45,le-mans,lille,joue,2,1,1,0,15,10,5,3,6,3,15,11,3,6,0,0,3.64629,3.34811,2.02793,3.48076,3.42549,2.05692,7,football-data.co.uk
+2627-nice-troyes,fr-ligue1,2026-27,12,2026-11-28,20:45,nice,troyes,joue,4,1,2,1,17,12,7,2,7,7,13,9,1,0,0,0,1.67243,3.97392,4.73303,1.70058,3.86748,4.60588,7,football-data.co.uk
+2627-psg-lorient,fr-ligue1,2026-27,12,2026-11-28,20:45,psg,lorient,joue,2,0,1,0,26,6,12,1,10,4,10,5,1,0,0,0,1.20118,6.63542,12.6476,1.20797,6.45949,12.8812,7,football-data.co.uk
+2627-auxerre-marseille,fr-ligue1,2026-27,12,2026-11-29,15:00,auxerre,marseille,joue,0,2,0,2,17,13,4,5,7,7,13,10,3,0,1,0,3.59462,3.74738,1.928,4.09783,3.73783,1.81193,7,football-data.co.uk
+2627-lyon-monaco,fr-ligue1,2026-27,12,2026-11-29,20:45,lyon,monaco,joue,1,3,1,1,13,15,2,6,1,3,19,9,2,2,0,0,2.34291,3.31178,2.96378,2.27963,3.36244,3.05274,7,football-data.co.uk
+2627-toulouse-rennes,fr-ligue1,2026-27,12,2026-11-29,17:15,toulouse,rennes,joue,3,2,2,0,9,22,4,7,2,10,12,11,1,3,0,0,2.52062,3.54703,2.58712,2.16279,3.66694,3.02922,7,football-data.co.uk
 2627-toulouse-psg,fr-ligue1,2026-27,13,2026-12-04,20:45,toulouse,psg,a_venir,,,,,,,,,,,,,,,,,,,,,,,,openfootball (calendrier)
 2627-lens-le-havre,fr-ligue1,2026-27,13,2026-12-05,20:45,lens,le-havre,a_venir,,,,,,,,,,,,,,,,,,,,,,,,openfootball (calendrier)
 2627-lille-auxerre,fr-ligue1,2026-27,13,2026-12-05,17:15,lille,auxerre,a_venir,,,,,,,,,,,,,,,,,,,,,,,,openfootball (calendrier)
