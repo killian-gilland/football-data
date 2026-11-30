@@ -24,7 +24,7 @@ def groupes_de_zones(fmt: dict, n_equipes: int) -> dict[str, list[int]]:
     if europe:
         g["europe"] = europe
     danger = sorted({p for c in ("barrage", "relegation") for p in zones.get(c, [])})
-    if danger:
+    if danger and danger != zones.get("relegation"):  # sans barrage, la zone rouge se confond avec la relégation
         g["danger"] = danger
     if "relegation" in zones:
         g["relegation"] = zones["relegation"]
@@ -131,6 +131,7 @@ def evolution_chances(matchs: pd.DataFrame, comp, saison: str, sigma: float = 0.
     ctx = contexte_saison(matchs, saison)
     groupes = groupes_de_zones(fmt, len(ctx.equipes))
     series: dict[str, dict[str, list]] = {e: {g: [] for g in [*groupes, "points"]} for e in ctx.equipes}
+    retenues = []
     for j in journees:
         etat = cur.copy()
         hors = ~((etat["statut"] == "joue") & (etat["journee"] <= j))
@@ -138,6 +139,9 @@ def evolution_chances(matchs: pd.DataFrame, comp, saison: str, sigma: float = 0.
         etat.loc[hors, ["buts_dom", "buts_ext"]] = np.nan
         deja = cur[(cur["statut"] == "joue") & (cur["journee"] <= j)]
         date_ref = (deja["date"].max() + pd.Timedelta(days=1)) if len(deja) else cur["date"].min()
+        if not ((matchs["statut"] == "joue") & (matchs["date"] < date_ref)).any():
+            continue  # première saison des données, avant le 1er match : aucun historique pour ajuster le modèle
+        retenues.append(j)
         modele = dc.ajuster(matchs, date_ref, ctx.equipes, ctx.promus, ctx.relegues)
         zones = [{"code": g, "positions": p} for g, p in groupes.items()]
         sim = simuler(etat, modele, {**fmt, "zones": zones}, n_sims=n_sims, sigma=sigma, graine=7)
@@ -145,7 +149,7 @@ def evolution_chances(matchs: pd.DataFrame, comp, saison: str, sigma: float = 0.
             for g in groupes:
                 series[e["equipe"]][g].append(round(e["zones"][g], 4))
             series[e["equipe"]]["points"].append(round(e["points_attendus"], 1))
-    return {"journees": journees, "groupes": list(groupes), "n_simulations": n_sims,
+    return {"journees": retenues, "groupes": list(groupes), "n_simulations": n_sims,
             "equipes": [{"equipe": e, **v} for e, v in series.items()]}
 
 

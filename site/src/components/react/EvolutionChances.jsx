@@ -10,6 +10,7 @@ const MESURES = {
   c1: "Ligue des champions",
   europe: "Europe",
   danger: "Zone rouge",
+  relegation: "Relégation",
 };
 
 function Infobulle({ active, payload, label, noms, mesure }) {

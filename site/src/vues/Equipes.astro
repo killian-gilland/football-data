@@ -1,0 +1,38 @@
+---
+import Base from "../layouts/Base.astro";
+import Club from "../components/Club.astro";
+import { chemins, contexte } from "../lib/donnees.js";
+
+const { ctx } = Astro.props;
+const { meta } = ctx;
+const enCours = meta.equipes_saison.slice().sort((a, b) => ctx.court(a).localeCompare(ctx.court(b), "fr"));
+const historique = ctx.lireGlobal("historique.json");
+// Saison terminée : seulement ses équipes ; les anciens pensionnaires restent sur la page de la saison en cours.
+const anciens = ctx.archive ? [] : historique.all_time.filter((r) => !meta.equipes_saison.includes(r.equipe));
+---
+<Base ctx={ctx}
+  titre={`Équipes de ${meta.competition.nom} : stats et historique`}
+  description={`Les ${enCours.length} équipes de ${meta.competition.nom} ${meta.saison} et les ${anciens.length} autres clubs passés par le championnat depuis 1993 : statistiques, forme, historique.`}
+  slug={ctx.slug}
+  actif="equipes"
+>
+  <Fragment slot="tete">
+    <div style="display:grid;gap:6px">
+      <span class="sur-titre">{meta.competition.nom} · {meta.saison}</span>
+      <h1>Équipes</h1>
+    </div>
+  </Fragment>
+  <h2 style="margin-top:0.6em">Saison {meta.saison}</h2>
+  <div class="puces">
+    {enCours.map((e) => <a class="puce" href={ctx.lienEquipe(e)}><Club id={e} ctx={ctx} complet /></a>)}
+  </div>
+  {anciens.length > 0 && (
+    <>
+      <h2>Anciens pensionnaires (depuis 1993-94)</h2>
+      <div class="puces">
+        {anciens.map((r) => <a class="puce" href={ctx.lienEquipe(r.equipe)}>{ctx.nom(r.equipe)} <span class="tres-discret">({r.saisons} saison{r.saisons > 1 && "s"})</span></a>)}
+      </div>
+    </>
+  )}
+  {ctx.archive && <p class="discret">Chaque page montre l'équipe sur la saison {meta.saison} ; son historique complet est sur la page du club.</p>}
+</Base>

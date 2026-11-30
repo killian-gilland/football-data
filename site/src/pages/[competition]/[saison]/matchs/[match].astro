@@ -1,0 +1,11 @@
+---
+// Page d'un match d'une saison terminée.
+import Match from "../../../../vues/Match.astro";
+import { cheminsSaisons, contexte } from "../../../../lib/donnees.js";
+
+export function getStaticPaths() {
+  return cheminsSaisons().flatMap(({ params }) =>
+    contexte(params.competition, params.saison).matchs.map((m) => ({ params: { ...params, match: m.id } })));
+}
+---
+<Match ctx={contexte(Astro.params.competition, Astro.params.saison)} id={Astro.params.match} />

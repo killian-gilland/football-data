@@ -1,0 +1,10 @@
+---
+// Comparateur d'une saison terminée (même vue que la saison en cours).
+import Comparateur from "../../../vues/Comparateur.astro";
+import { cheminsSaisons, contexte } from "../../../lib/donnees.js";
+
+export function getStaticPaths() {
+  return cheminsSaisons();
+}
+---
+<Comparateur ctx={contexte(Astro.params.competition, Astro.params.saison)} />

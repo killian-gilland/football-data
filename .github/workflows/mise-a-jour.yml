@@ -24,7 +24,7 @@ concurrency:
 jobs:
   mise-a-jour:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
@@ -38,6 +38,15 @@ jobs:
 
       - name: Tests
         run: python -m pytest -q
+
+      # Saisons passées : calculées une fois puis gardées ; chaque saison porte une empreinte (code, configuration,
+      # données) et n'est recalculée que si elle a changé. Une clé par exécution pour toujours garder la dernière version.
+      - name: Cache des saisons passées
+        uses: actions/cache@v4
+        with:
+          path: donnees/cache/archives
+          key: archives-${{ github.run_id }}
+          restore-keys: archives-
 
       - name: Pipeline (ingestion, contrôles, modèles, export)
         env:

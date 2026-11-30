@@ -11,7 +11,15 @@ export function GET({ site }) {
     if (ctx.lire("joueurs.json")) urls.push(`/${s}/joueurs/`);
     for (const id of Object.keys(meta.equipes)) if (lire(meta.competition.id, `equipes/${id}.json`)) urls.push(`/${s}/equipes/${id}/`);
     for (const m of ctx.matchs) urls.push(`/${s}/matchs/${m.id}/`);
-    for (const sa of ctx.lire("historique.json").saisons) urls.push(`/${s}/historique/${sa.saison}/`);
+    // Saisons terminées : toutes leurs pages
+    for (const sa of meta.saisons_archives ?? []) {
+      const c = contexte(s, sa);
+      urls.push(`/${s}/${sa}/`, `/${s}/${sa}/matchs/`, `/${s}/${sa}/equipes/`, `/${s}/${sa}/forces/`, `/${s}/${sa}/comparateur/`);
+      if (c.meta.cotes_disponibles) urls.push(`/${s}/${sa}/cotes/`);
+      if (c.lire("joueurs.json")) urls.push(`/${s}/${sa}/joueurs/`);
+      for (const id of c.meta.equipes_saison) urls.push(`/${s}/${sa}/equipes/${id}/`);
+      for (const m of c.matchs) urls.push(`/${s}/${sa}/matchs/${m.id}/`);
+    }
   }
   const corps = urls.map((u) => `<url><loc>${new URL(u, site).href}</loc></url>`).join("");
   return new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${corps}</urlset>`, {

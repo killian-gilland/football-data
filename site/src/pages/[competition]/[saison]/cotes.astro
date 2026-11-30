@@ -1,0 +1,10 @@
+---
+// Cotes d'une saison terminée (même vue que la saison en cours).
+import Cotes from "../../../vues/Cotes.astro";
+import { cheminsSaisons, contexte } from "../../../lib/donnees.js";
+
+export function getStaticPaths() {
+  return cheminsSaisons().filter(({ params }) => contexte(params.competition, params.saison).meta.cotes_disponibles);
+}
+---
+<Cotes ctx={contexte(Astro.params.competition, Astro.params.saison)} />

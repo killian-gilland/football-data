@@ -70,6 +70,8 @@ def _num(x):
 class Sortie:
     fichiers: dict[str, object]
     previsions: list[dict]
+    # Paramètres réutilisés pour les saisons archivées (modèle retenu, sigma, indice d'occasions)
+    partage: dict | None = None
 
 
 def _points_attendus_poisson(l1: np.ndarray, l2: np.ndarray, bareme: dict) -> tuple[np.ndarray, np.ndarray]:
@@ -85,8 +87,13 @@ def _points_attendus_poisson(l1: np.ndarray, l2: np.ndarray, bareme: dict) -> tu
 
 def construire(comp: Competition, matchs: pd.DataFrame, rapport: dict, alertes: list[str],
                maintenant: datetime | None = None, journal: list[dict] | None = None,
-               logos: dict[str, str] | None = None, contenus_joueurs: dict[str, bytes] | None = None) -> Sortie:
+               logos: dict[str, str] | None = None, contenus_joueurs: dict[str, bytes] | None = None,
+               archive: dict | None = None) -> Sortie:
+    """`archive` : mode « saison terminée » (voir pipeline/archives.py). Contient `pred` (rétro-prédictions
+    walk-forward de la saison), `principal`, `sigma` et `modele_io`, calculés une fois pour toutes. Dans ce mode,
+    on ne produit que les fichiers propres à la saison (ni journal, ni historique, ni backtest, ni accueil)."""
     maintenant = maintenant or datetime.now(timezone.utc)
+    est_archive = archive is not None
     ref = Referentiel(charger_referentiel(comp.referentiel_equipes))
     s = comp.saison_courante
     fmt = comp.format_saison(s)
@@ -103,10 +110,13 @@ def construire(comp: Competition, matchs: pd.DataFrame, rapport: dict, alertes: 
     # ---------- Modèles : backtest walk-forward (saisons passées + saison en cours jouée) ----------
     saisons_dispo = sorted(matchs["saison"].unique())
     saisons_test = saisons_dispo[-(NB_SAISONS_BACKTEST + 1):]
-    pred = bt.walk_forward(matchs, saisons_test)
-    evaluation = bt.evaluer(pred[pred["saison"] != s])
-    principal = evaluation["modele_principal"]
-    pred_cur = pred[pred["saison"] == s].set_index("match_id")
+    if est_archive:
+        pred, principal, evaluation = archive["pred"], archive["principal"], None
+    else:
+        pred = bt.walk_forward(matchs, saisons_test)
+        evaluation = bt.evaluer(pred[pred["saison"] != s])
+        principal = evaluation["modele_principal"]
+    pred_cur = pred[pred["saison"] == s].set_index("match_id") if len(pred) else pd.DataFrame()
 
     # ---------- Prévisions des matchs à venir ----------
     hist_elo, notes = elo_mod.calculer(matchs)
@@ -138,14 +148,18 @@ def construire(comp: Competition, matchs: pd.DataFrame, rapport: dict, alertes: 
     prev_par_id = {p["match_id"]: p for p in previsions}
 
     # ---------- Simulation Monte-Carlo ----------
-    bt_sim = sim_mod.backtest_simulation(matchs, comp, [x for x in saisons_test if x != s])
+    bt_sim = ({"sigma_retenu": archive["sigma"]} if est_archive
+              else sim_mod.backtest_simulation(matchs, comp, [x for x in saisons_test if x != s]))
     # « Ce qui se joue » : suivi des matchs des deux prochaines journées
     suivis = []
     if len(a_venir) and a_venir["journee"].notna().any():
         j0 = a_venir["journee"].min()
         suivis = list(a_venir.loc[a_venir["journee"] <= j0 + 1, "match_id"])
-    simulation = sim_mod.simuler(cur, modele_dc, fmt, n_sims=10000, sigma=bt_sim["sigma_retenu"], suivis=suivis)
-    chances = sim_mod.evolution_chances(matchs, comp, s, sigma=bt_sim["sigma_retenu"])
+    # Saison terminée : plus rien à simuler, la « simulation » se réduit au classement final.
+    simulation = sim_mod.simuler(cur, modele_dc, fmt, n_sims=200 if est_archive else 10000,
+                                 sigma=bt_sim["sigma_retenu"], suivis=suivis)
+    chances = sim_mod.evolution_chances(matchs, comp, s, sigma=bt_sim["sigma_retenu"],
+                                        n_sims=2000 if est_archive else 4000)
 
     # ---------- Forces : Elo (avec variation sur la dernière journée) + attaque / défense du modèle ----------
     forces = []
@@ -170,8 +184,11 @@ def construire(comp: Competition, matchs: pd.DataFrame, rapport: dict, alertes: 
     # ---------- Indice d'occasions ----------
     saisons_stats = sorted(v_all.loc[v_all["tirs"].notna(), "saison"].unique())
     saisons_app = [x for x in saisons_stats if x != s]
-    modele_io = io_mod.ajuster(v_all, saisons_app) if enrichi and saisons_app else None
-    io_validation = io_mod.pouvoir_predictif(v_all, modele_io, saisons_app) if modele_io else None
+    if est_archive:
+        modele_io, io_validation = archive["modele_io"], None
+    else:
+        modele_io = io_mod.ajuster(v_all, saisons_app) if enrichi and saisons_app else None
+        io_validation = io_mod.pouvoir_predictif(v_all, modele_io, saisons_app) if modele_io else None
 
     # ---------- Classement attendu ----------
     attendu = {e: {"equipe": e, "points": 0.0, "points_io": None, "points_marche": None, "points_modele": 0.0}
@@ -284,21 +301,22 @@ def construire(comp: Competition, matchs: pd.DataFrame, rapport: dict, alertes: 
     # ---------- Journée courante et accueil ----------
     journee_courante = int(a_venir["journee"].min()) if len(a_venir) and a_venir["journee"].notna().any() else None
     derniere_journee = int(joues_cur["journee"].max()) if len(joues_cur) and joues_cur["journee"].notna().any() else None
-    temps_forts = _temps_forts(table, v_cur, simulation, attendu, cur, ref, bareme, enrichi)
+    temps_forts = [] if est_archive else _temps_forts(table, v_cur, simulation, attendu, cur, ref, bareme, enrichi)
 
     # ---------- Équipes ----------
-    classements = hist.classements_saisons(matchs, comp)
-    evolution = hist.evolution_par_equipe(classements)
+    # Archive : seules les équipes de la saison, sans l'historique toutes saisons (porté par la page du club).
+    classements = {} if est_archive else hist.classements_saisons(matchs, comp)
+    evolution = hist.evolution_par_equipe(classements) if classements else {}
     long_elo = pd.concat([
         hist_elo[["saison", "dom", "elo_dom_apres", "date"]].set_axis(["saison", "equipe", "elo", "date"], axis=1),
         hist_elo[["saison", "ext", "elo_ext_apres", "date"]].set_axis(["saison", "equipe", "elo", "date"], axis=1)])
     elo_fin_saison = long_elo.sort_values("date").groupby(["saison", "equipe"])["elo"].last()
     fichiers_equipes = {}
     toutes = sorted(set(matchs["dom"]) | set(matchs["ext"]))
-    for e in toutes:
+    for e in (equipes_cur if est_archive else toutes):
         ve = v_all[v_all["equipe"] == e].sort_values("date")
         par_saison = []
-        for sa, g in ve.groupby("saison"):
+        for sa, g in ([] if est_archive else ve.groupby("saison")):
             st = stats_saison(g, comp.format_saison(sa)["points"])
             rang = next((x["rang"] for x in evolution.get(e, []) if x["saison"] == sa), None)
             par_saison.append({"saison": sa, "rang": rang, **st})
@@ -308,9 +326,9 @@ def construire(comp: Competition, matchs: pd.DataFrame, rapport: dict, alertes: 
             "elo_fin_saison": [{"saison": sa, "elo": float(v)} for sa, v in elo_fin_saison.xs(e, level=1).items()]
             if e in elo_fin_saison.index.get_level_values(1) else [],
             "stats_par_saison": par_saison,
-            "series_toutes_saisons": series(list(ve["resultat"]))["record"],
-            "confrontations": hist.confrontations(matchs, e),
-            "titres": [p["saison"] for p in hist.palmares(classements, s) if p["champion"] == e],
+            "series_toutes_saisons": None if est_archive else series(list(ve["resultat"]))["record"],
+            "confrontations": None if est_archive else hist.confrontations(matchs, e),
+            "titres": [] if est_archive else [p["saison"] for p in hist.palmares(classements, s) if p["champion"] == e],
         }
         if e in equipes_cur:
             vc = v_cur[v_cur["equipe"] == e].sort_values("date")
@@ -363,7 +381,7 @@ def construire(comp: Competition, matchs: pd.DataFrame, rapport: dict, alertes: 
         })
 
     # ---------- Historique ----------
-    historique = {
+    historique = None if est_archive else {
         "saisons": [{"saison": sa, "equipes": int(len(t)), "terminee": sa != s,
                      "note": comp.format_saison(sa).get("note"),
                      "bareme_victoire": comp.format_saison(sa)["points"]["victoire"],
@@ -379,13 +397,15 @@ def construire(comp: Competition, matchs: pd.DataFrame, rapport: dict, alertes: 
     cotes = None
     if enrichi:
         cotes = {"surprises_saison": cotes_mod.surprises(cur, 10),
-                 "surprises_historiques": cotes_mod.surprises(matchs, 20),
+                 "surprises_historiques": [] if est_archive else cotes_mod.surprises(matchs, 20),
                  "equipes": cotes_mod.equipes_vs_marche(cur, bareme),
-                 "favoris_par_saison": cotes_mod.bilan_favoris(matchs)}
+                 "favoris_par_saison": [] if est_archive else cotes_mod.bilan_favoris(matchs)}
+        if not cur["cote_dom"].notna().any():  # saisons sans cotes (avant 2000-01)
+            cotes = None
 
     # ---------- Backtest / méthodologie ----------
-    eval_cur = bt.evaluer(pred[pred["saison"] == s]) if (pred["saison"] == s).sum() > 20 else None
-    backtest = {
+    eval_cur = bt.evaluer(pred[pred["saison"] == s]) if len(pred) and (pred["saison"] == s).sum() > 20 else None
+    backtest = None if est_archive else {
         "periode": [saisons_test[0], [x for x in saisons_test if x != s][-1]],
         "global": evaluation["global"], "par_saison": evaluation["par_saison"],
         "validation": evaluation["validation"], "calibration": evaluation["calibration"],
@@ -400,6 +420,8 @@ def construire(comp: Competition, matchs: pd.DataFrame, rapport: dict, alertes: 
 
     # ---------- Joueurs (buteurs et passeurs) ----------
     joueurs = joueurs_mod.construire(contenus_joueurs or {}, ref, s, joueurs_mod.charger_corrections(comp.id))
+    if joueurs is not None and est_archive:
+        joueurs["historique"] = []  # les saisons passées sont sur leurs propres pages
 
     # ---------- Méta ----------
     logos = logos or {}
@@ -413,6 +435,9 @@ def construire(comp: Competition, matchs: pd.DataFrame, rapport: dict, alertes: 
         "zones": fmt.get("zones", []), "note_format": fmt.get("note"), "bareme": bareme,
         "sources": SOURCES, "equipes": equipes_meta, "equipes_saison": equipes_cur,
         "modele_principal": principal, "joueurs_disponibles": joueurs is not None,
+        "archive": est_archive, "cotes_disponibles": cotes is not None,
+        "stats_disponibles": bool(cur["tirs_dom"].notna().any()),
+        "journees_reconstituees": bool(archive and archive.get("journees_reconstituees")),
         "qualite": {**rapport, "alertes_ingestion": alertes},
     }
     accueil = {"journee_courante": journee_courante, "derniere_journee": derniere_journee,
@@ -423,15 +448,18 @@ def construire(comp: Competition, matchs: pd.DataFrame, rapport: dict, alertes: 
 
     fichiers = {"meta.json": meta, "classement.json": {"saison": s, "lignes": lignes, "attendu": sorted(
         attendu.values(), key=lambda a: -a["points"])}, "simulation.json": simulation, "matchs.json": liste_matchs,
-        "accueil.json": accueil, "historique.json": historique, "backtest.json": backtest,
         "comparateur.json": comparateur, "evolution.json": evolution_par_journee(cur, fmt),
-        "chances.json": chances, "forces.json": {"equipes": forces, "avantage_domicile_buts": float(np.exp(modele_dc.gamma))}, "predictions.json": journal_mod.evaluer(journal, matchs),
+        "chances.json": chances, "forces.json": {"equipes": forces, "avantage_domicile_buts": float(np.exp(modele_dc.gamma))},
         **fichiers_equipes}
+    if not est_archive:
+        fichiers.update({"accueil.json": accueil, "historique.json": historique, "backtest.json": backtest,
+                         "predictions.json": journal_mod.evaluer(journal, matchs)})
     if cotes is not None:
         fichiers["cotes.json"] = cotes
     if joueurs is not None:
         fichiers["joueurs.json"] = joueurs
-    return Sortie(fichiers={k: propre(v) for k, v in fichiers.items()}, previsions=previsions)
+    partage = {"principal": principal, "sigma": bt_sim["sigma_retenu"], "modele_io": modele_io}
+    return Sortie(fichiers={k: propre(v) for k, v in fichiers.items()}, previsions=previsions, partage=partage)
 
 
 def _fr(x: float, signe: bool = False) -> str:

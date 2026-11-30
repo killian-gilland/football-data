@@ -31,7 +31,7 @@ const libSeries = { victoires: "Victoires consécutives", invincibilite: "Matchs
 
   <h2>Classements de chaque saison</h2>
   <div class="puces">
-    {h.saisons.slice().reverse().map((s) => <a class="puce" href={`/${ctx.slug}/historique/${s.saison}/`}>{s.saison}</a>)}
+    {h.saisons.slice().reverse().map((s) => <a class="puce" href={`${ctx.lienSaison(s.saison)}/`}>{s.saison}</a>)}
   </div>
 
   <div class="grille-2">
@@ -41,7 +41,7 @@ const libSeries = { victoires: "Victoires consécutives", invincibilite: "Matchs
         <thead><tr><th class="g">Saison</th><th class="g">Champion</th><th>Pts</th><th class="g">2e</th><th>Écart</th></tr></thead>
         <tbody>
           {h.palmares.slice().reverse().map((p) => (
-            <tr><td class="g"><a href={`/${ctx.slug}/historique/${p.saison}/`}>{p.saison}</a></td>
+            <tr><td class="g"><a href={`${ctx.lienSaison(p.saison)}/`}>{p.saison}</a></td>
               <td class="g"><a href={ctx.lienEquipe(p.champion)}>{ctx.court(p.champion)}</a></td><td>{p.pts}</td>
               <td class="g">{ctx.court(p.deuxieme)}</td><td>{p.ecart}</td></tr>
           ))}

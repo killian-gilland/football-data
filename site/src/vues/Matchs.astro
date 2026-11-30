@@ -1,0 +1,47 @@
+---
+import Base from "../layouts/Base.astro";
+import ListeMatchs from "../components/ListeMatchs.astro";
+import { chemins, contexte } from "../lib/donnees.js";
+
+const { ctx } = Astro.props;
+const { meta } = ctx;
+const parJournee = new Map();
+for (const m of ctx.matchs) {
+  const j = m.journee ?? 0;
+  if (!parJournee.has(j)) parJournee.set(j, []);
+  parJournee.get(j).push(m);
+}
+const journees = [...parJournee.keys()].sort((a, b) => a - b);
+const courante = meta.journee_courante ?? journees.at(-1);
+// Saison terminée : de la 1re à la dernière journée ; saison en cours : la journée en cours d'abord.
+const ordre = ctx.archive ? journees : [courante, ...journees.filter((j) => j > courante), ...journees.filter((j) => j < courante).reverse()];
+---
+<Base ctx={ctx}
+  titre={`Calendrier et résultats ${meta.competition.nom} ${meta.saison}`}
+  description={`Tous les matchs de la ${meta.competition.nom} ${meta.saison} : résultats, statistiques et probabilités de chaque match à venir.`}
+  slug={ctx.slug}
+  actif="matchs"
+>
+  <Fragment slot="tete">
+    <div style="display:grid;gap:6px">
+      <span class="sur-titre">{meta.competition.nom} · {meta.saison}</span>
+      <h1>Calendrier et résultats</h1>
+      <p>{ctx.archive
+        ? `Les ${ctx.matchs.length} matchs de la saison, journée par journée, avec ce que notre modèle aurait prédit avant chacun (calculé après coup, sans connaître le résultat).`
+        : `Les ${ctx.matchs.length} matchs de la saison, journée par journée, avec nos probabilités.`}</p>
+      {meta.journees_reconstituees && <p class="note-archive">Numéros de journée reconstitués d'après l'ordre des matchs de chaque équipe : approximatifs autour des matchs reportés.</p>}
+    </div>
+    <nav class="puces" aria-label="Aller à la journée">
+      {journees.map((j) => <a class="puce" href={`#j${j}`} aria-current={!ctx.archive && j === courante ? "true" : undefined}>J{j}</a>)}
+    </nav>
+  </Fragment>
+  {ordre.map((j) => (
+    <section class="section" id={`j${j}`}>
+      <header>
+        {!ctx.archive && <span class="sur-titre">{j === courante ? "Journée en cours" : j > courante ? "À venir" : "Jouée"}</span>}
+        <h2>{j ? `${j}e journée` : "Matchs"}</h2>
+      </header>
+      <ListeMatchs matchs={parJournee.get(j)} ctx={ctx} />
+    </section>
+  ))}
+</Base>

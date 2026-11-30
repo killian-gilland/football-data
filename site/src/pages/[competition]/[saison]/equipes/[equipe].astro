@@ -1,0 +1,11 @@
+---
+// Une équipe sur une saison terminée.
+import Equipe from "../../../../vues/Equipe.astro";
+import { cheminsSaisons, contexte } from "../../../../lib/donnees.js";
+
+export function getStaticPaths() {
+  return cheminsSaisons().flatMap(({ params }) =>
+    contexte(params.competition, params.saison).meta.equipes_saison.map((id) => ({ params: { ...params, equipe: id } })));
+}
+---
+<Equipe ctx={contexte(Astro.params.competition, Astro.params.saison)} id={Astro.params.equipe} />

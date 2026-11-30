@@ -9,24 +9,39 @@ import "@fontsource/barlow/latin-700";
 import "../styles/global.css";
 import { competitions, lire } from "../lib/donnees.js";
 
-const { titre, description, slug, jsonld, actif } = Astro.props;
+// ctx (facultatif) : contexte de la page, qui dit si l'on regarde une saison terminée.
+const { titre, description, slug, jsonld, actif, ctx } = Astro.props;
 const comps = competitions();
 const comp = slug ? comps.find((c) => c.competition.slug === slug) : comps[0];
 const s = comp?.competition.slug;
+const archive = !!ctx?.archive;
+const metaS = ctx?.meta ?? comp;
+const p = ctx?.prefixe ?? `/${s}`;
+// Sélecteur de saison : la même page sur une autre saison quand elle existe, sinon l'accueil de la saison.
+const SUFFIXES = { classement: "", matchs: "matchs/", equipes: "equipes/", joueurs: "joueurs/", forces: "forces/", comparateur: "comparateur/", cotes: "cotes/" };
+const metaDe = (x) => (x === comp?.saison ? comp : lire(comp.competition.id, `saisons/${x}/meta.json`));
+const disponible = (x, page) => (page === "joueurs" ? !!metaDe(x)?.joueurs_disponibles : page === "cotes" ? metaDe(x)?.cotes_disponibles !== false : true);
+const choixSaisons = comp
+  ? [comp.saison, ...[...(comp.saisons_archives ?? [])].reverse()].map((x) => {
+      const base = x === comp.saison ? `/${s}/` : `/${s}/${x}/`;
+      const suffixe = actif in SUFFIXES && disponible(x, actif) ? SUFFIXES[actif] : "";
+      return { saison: x, url: base + suffixe, courante: x === comp.saison };
+    })
+  : [];
 const nomSite = "Ligue 1 en données";
 const titreComplet = titre ? `${titre} · ${nomSite}` : `${nomSite} : stats, prédictions et simulations`;
 const canonique = new URL(Astro.url.pathname, Astro.site).href;
 const liens = s
   ? [
       ["accueil", "/", "Accueil"],
-      ["classement", `/${s}/`, "Classement"],
-      ["matchs", `/${s}/matchs/`, "Matchs"],
-      ["equipes", `/${s}/equipes/`, "Équipes"],
-      ...(comp?.joueurs_disponibles ? [["joueurs", `/${s}/joueurs/`, "Joueurs"]] : []),
-      ["forces", `/${s}/forces/`, "Puissance"],
+      ["classement", `${p}/`, "Classement"],
+      ["matchs", `${p}/matchs/`, "Matchs"],
+      ["equipes", `${p}/equipes/`, "Équipes"],
+      ...(metaS?.joueurs_disponibles ? [["joueurs", `${p}/joueurs/`, "Joueurs"]] : []),
+      ["forces", `${p}/forces/`, "Puissance"],
       ["historique", `/${s}/historique/`, "Historique"],
-      ["comparateur", `/${s}/comparateur/`, "Comparateur"],
-      ["cotes", `/${s}/cotes/`, "Cotes"],
+      ["comparateur", `${p}/comparateur/`, "Comparateur"],
+      ...(metaS?.cotes_disponibles !== false ? [["cotes", `${p}/cotes/`, "Cotes"]] : []),
       ["predictions", `/${s}/predictions/`, "Nos prédictions"],
       ["methodologie", "/methodologie/", "Méthode"],
     ]
@@ -38,7 +53,7 @@ const indexable = import.meta.env.PUBLIC_INDEXABLE === "true";
 // Quasi-direct : actif seulement si l'adresse du Worker est fournie au build (variable PUBLIC_URL_DIRECT)
 const urlDirect = import.meta.env.PUBLIC_URL_DIRECT;
 let configDirect = null;
-if (urlDirect && comp) {
+if (urlDirect && comp && !archive) {
   const matchs = lire(comp.competition.id, "matchs.json") || [];
   const limite = new Date(new Date(comp.derniere_date_match + "T12:00").getTime() - 5 * 86400000).toISOString().slice(0, 10);
   configDirect = {
@@ -86,6 +101,25 @@ if (urlDirect && comp) {
           <button class="theme" type="button" id="bouton-theme" aria-label="Basculer clair / sombre">◐</button>
         </div>
       </div>
+      {choixSaisons.length > 1 && (
+        <div class={`sous-barre ${archive ? "archive" : ""}`}>
+          <div class="conteneur ligne">
+            <label class="choix-saison">
+              <span>Saison</span>
+              <select id="choix-saison" aria-label="Choisir la saison">
+                {choixSaisons.map((c) => (
+                  <option value={c.url} selected={c.saison === (ctx?.saison ?? comp.saison)}>{c.saison}{c.courante ? " (en cours)" : ""}</option>
+                ))}
+              </select>
+            </label>
+            {archive && (
+              <span class="bandeau-archive">
+                Saison terminée · <a href={`/${s}/${SUFFIXES[actif] !== undefined && disponible(comp.saison, actif) ? SUFFIXES[actif] : ""}`}>Revenir à la saison en cours →</a>
+              </span>
+            )}
+          </div>
+        </div>
+      )}
       {aTete && (
         <div class="conteneur tete">
           <slot name="tete" />
@@ -123,6 +157,7 @@ if (urlDirect && comp) {
       import "../scripts/compteur.js";
     </script>
     <script is:inline>
+      document.getElementById("choix-saison")?.addEventListener("change", (e) => { location.href = e.target.value; });
       document.getElementById("bouton-theme")?.addEventListener("click", () => {
         const r = document.documentElement;
         // Sombre par défaut ; le bouton bascule vers le clair et inversement

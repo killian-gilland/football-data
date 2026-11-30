@@ -31,12 +31,37 @@ export function parSlug(slug) {
 }
 
 /** Contexte commun à toutes les pages d'une compétition. */
-export function contexte(slug) {
-  const meta = parSlug(slug);
-  const cid = meta.competition.id;
-  const matchs = lire(cid, "matchs.json") || [];
+/** Saison codée dans un identifiant de match (« 2425-psg-om » -> « 2024-25 »). */
+function saisonDuMatch(id) {
+  const c = String(id).slice(0, 4);
+  if (!/^\d{4}$/.test(c)) return null;
+  const debut = (Number(c.slice(0, 2)) >= 90 ? 1900 : 2000) + Number(c.slice(0, 2));
+  return `${debut}-${c.slice(2)}`;
+}
+
+/**
+ * Contexte d'une page : saison en cours (saison = null) ou saison terminée (« 2024-25 »).
+ * Les deux exposent la même interface ; ctx.archive dit si l'on est sur une saison passée.
+ * Les fichiers d'une saison passée sont dans <compétition>/saisons/<saison>/.
+ */
+export function contexte(slug, saison = null) {
+  const principal = parSlug(slug);
+  const cid = principal.competition.id;
+  const archive = !!saison && saison !== principal.saison;
+  const dossier = archive ? `saisons/${saison}/` : "";
+  const lireS = (f) => lire(cid, dossier + f);
+  const metaSaison = archive ? lireS("meta.json") : principal;
+  if (!metaSaison) throw new Error(`Saison inconnue : ${saison}`);
+  // Noms, logos et couleurs : toujours ceux du référentiel courant (le même club garde le même nom partout)
+  const meta = archive
+    ? { ...metaSaison, equipes: { ...metaSaison.equipes, ...principal.equipes }, saisons_archives: principal.saisons_archives ?? [] }
+    : principal;
+  const prefixe = archive ? `/${slug}/${saison}` : `/${slug}`;
+  const archives = new Set(principal.saisons_archives ?? []);
+  const lienSaison = (s) => (s === principal.saison ? `/${slug}` : archives.has(s) ? `/${slug}/${s}` : null);
+  const matchs = lireS("matchs.json") || [];
   const parId = Object.fromEntries(matchs.map((m) => [m.id, m]));
-  const enjeux = lire(cid, "simulation.json")?.enjeux ?? {};
+  const enjeux = archive ? {} : lireS("simulation.json")?.enjeux ?? {};
   // « Gros enjeu » : les 3 matchs les plus décisifs de chaque journée (importance d'au moins 10 points)
   const grosEnjeux = new Set();
   const parJournee = {};
@@ -47,7 +72,12 @@ export function contexte(slug) {
   }
   return {
     meta,
+    principal,
     cid,
+    archive,
+    saison: meta.saison,
+    saisonEnCours: principal.saison,
+    prefixe,
     enjeux,
     grosEnjeux,
     slug,
@@ -57,10 +87,26 @@ export function contexte(slug) {
     court: (id) => meta.equipes[id]?.court ?? id,
     logo: (id) => meta.equipes[id]?.logo ?? null,
     couleur: (id) => [meta.equipes[id]?.couleur, meta.equipes[id]?.couleur2].find(lisible) ?? null,
-    lienEquipe: (id) => `/${slug}/equipes/${id}/`,
-    lienMatch: (id) => (parId[id] ? `/${slug}/matchs/${id}/` : null),
-    lire: (f) => lire(cid, f),
+    /** Page de l'équipe pour cette saison. */
+    lienEquipe: (id) => `${prefixe}/equipes/${id}/`,
+    /** Page du club toutes saisons confondues (historique, confrontations). */
+    lienClub: (id) => `/${slug}/equipes/${id}/`,
+    /** Un match de n'importe quelle saison (les confrontations passées pointent vers leur saison). */
+    lienMatch: (id) => {
+      if (parId[id]) return `${prefixe}/matchs/${id}/`;
+      const base = lienSaison(saisonDuMatch(id));
+      return base ? `${base}/matchs/${id}/` : null;
+    },
+    lienSaison,
+    lire: lireS,
+    /** Fichiers communs à toutes les saisons (historique, backtest, journal). */
+    lireGlobal: (f) => lire(cid, f),
   };
+}
+
+/** Chemins des pages de saisons passées : [{ competition, saison }]. */
+export function cheminsSaisons() {
+  return competitions().flatMap((m) => (m.saisons_archives ?? []).map((s) => ({ params: { competition: m.competition.slug, saison: s } })));
 }
 
 export function chemins() {

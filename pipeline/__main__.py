@@ -12,7 +12,7 @@ import sys
 import time
 from datetime import datetime, timezone
 
-from . import export, joueurs as joueurs_mod, logos as logos_mod, predictions, stockage
+from . import archives, export, joueurs as joueurs_mod, logos as logos_mod, predictions, stockage
 from .config import DOSSIER_DONNEES, charger_competitions, charger_referentiel
 from .ingestion import ErreurIngestion, ingerer
 from .referentiel import Referentiel
@@ -59,6 +59,13 @@ def executer(cid: str, hors_ligne: bool = False) -> int:
     print(f"Buteurs : {len(contenus_joueurs)} saison(s) disponible(s)")
     sortie = export.construire(comp, res.matchs, rapport_dict, res.alertes, maintenant, journal, logos=logos,
                                contenus_joueurs=contenus_joueurs)
+    t_arch = time.time()
+    fichiers_archives, bilan = archives.construire_toutes(comp, res.matchs, rapport_dict, sortie.partage,
+                                                         logos, contenus_joueurs)
+    sortie.fichiers.update(fichiers_archives)
+    sortie.fichiers["meta.json"]["saisons_archives"] = bilan["saisons"]
+    print(f"Saisons passées : {len(bilan['saisons'])} ({len(bilan['calculees'])} recalculée(s), "
+          f"{bilan['en_cache']} en cache) en {time.time() - t_arch:.0f} s")
     dossier = export.ecrire(cid, sortie.fichiers)
     ajoutees = predictions.enregistrer(cid, sortie.previsions, maintenant)
     print(f"Export : {len(sortie.fichiers)} fichiers dans {dossier}")

@@ -1,0 +1,10 @@
+---
+// Classement d'une saison terminée (même vue que la saison en cours).
+import Classement from "../../../vues/Classement.astro";
+import { cheminsSaisons, contexte } from "../../../lib/donnees.js";
+
+export function getStaticPaths() {
+  return cheminsSaisons();
+}
+---
+<Classement ctx={contexte(Astro.params.competition, Astro.params.saison)} />

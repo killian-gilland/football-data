@@ -1,0 +1,10 @@
+---
+// Forces d'une saison terminée (même vue que la saison en cours).
+import Forces from "../../../vues/Forces.astro";
+import { cheminsSaisons, contexte } from "../../../lib/donnees.js";
+
+export function getStaticPaths() {
+  return cheminsSaisons();
+}
+---
+<Forces ctx={contexte(Astro.params.competition, Astro.params.saison)} />

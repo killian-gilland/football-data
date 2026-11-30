@@ -1,0 +1,10 @@
+---
+// Equipes d'une saison terminée (même vue que la saison en cours).
+import Equipes from "../../../../vues/Equipes.astro";
+import { cheminsSaisons, contexte } from "../../../../lib/donnees.js";
+
+export function getStaticPaths() {
+  return cheminsSaisons();
+}
+---
+<Equipes ctx={contexte(Astro.params.competition, Astro.params.saison)} />
