@@ -1,0 +1,11 @@
+# Corrections manuelles des stats de joueurs, quand football-data.org diffère du décompte officiel.
+# Chaque correction remplace les valeurs indiquées (buts, passes, penalties) pour le joueur nommé
+# exactement comme dans l'API, et doit citer sa source.
+fr-ligue1:
+  "2024-25":
+    - joueur: Mason Greenwood
+      buts: 21
+      source: >-
+        Décompte officiel LFP : Greenwood et Dembélé à égalité avec 21 buts, Dembélé sacré meilleur
+        buteur car moins de penalties (1 contre 7). football-data.org lui compte 22 buts.
+        https://ligue1.com/fr/articles/l1_article_2700-top-scoreur-la-progression-de-dembele-dans-l-histoire

@@ -31,8 +31,9 @@ def _ref():
 
 def test_normaliser_identifie_les_clubs_et_trie():
     js, inconnus = joueurs.normaliser(COURANTE, _ref())
-    assert [j["nom"] for j in js] == ["Joueur B", "Joueur A", "Joueur C", "Joueur D"]  # buts, puis passes
-    assert js[0]["equipe"] == "paris-fc" and js[1]["equipe"] == "marseille"
+    # 9 buts chacun : départage au plus petit nombre de penalties (règle LFP), A (1) devant B (3) devant C (5)
+    assert [j["nom"] for j in js] == ["Joueur A", "Joueur B", "Joueur C", "Joueur D"]
+    assert js[0]["equipe"] == "marseille" and js[1]["equipe"] == "paris-fc"
     assert js[2]["passes"] == 0  # passes absentes = 0
     assert js[3]["equipe"] is None and js[3]["equipe_nom"] == "Club Fantôme"
     assert inconnus == ["Club Fantôme"]
@@ -86,3 +87,21 @@ def test_construire_historique():
     assert h["saison"] == "2024-25" and h["buteurs"][0]["nom"] == "Ancien"
     assert h["passeurs"][0]["nom"] == "Autre"
     assert joueurs.construire({}, _ref(), "2026-27") is None
+
+
+def test_corrections_officielles_et_departage():
+    # Cas réel 2024-25 : l'API compte 22 buts à Greenwood, le décompte officiel 21 ; à égalité avec
+    # Dembélé, c'est Dembélé (1 penalty contre 7) qui est meilleur buteur.
+    api = _reponse([_buteur("Mason Greenwood", "Olympique de Marseille", 22, 5, 7, 34),
+                    _buteur("Ousmane Dembélé", "Paris Saint-Germain FC", 21, 7, 1, 30)])
+    corr = {"2024-25": [{"joueur": "Mason Greenwood", "buts": 21}, {"joueur": "Inconnu", "buts": 3}]}
+    sortie = joueurs.construire({"2026-27": COURANTE, "2024-25": api}, _ref(), "2026-27", corr)
+    top = sortie["historique"][0]["buteurs"]
+    assert [(j["nom"], j["buts"]) for j in top] == [("Ousmane Dembélé", 21), ("Mason Greenwood", 21)]
+    assert top[1]["corrige"] is True
+    assert sortie["corrections_sans_joueur"] == ["Inconnu"]
+
+
+def test_fichier_de_corrections_lisible():
+    corr = joueurs.charger_corrections("fr-ligue1")
+    assert all("joueur" in c and "source" in c for cs in corr.values() for c in cs)

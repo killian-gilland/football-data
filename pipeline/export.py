@@ -399,7 +399,7 @@ def construire(comp: Competition, matchs: pd.DataFrame, rapport: dict, alertes: 
     }
 
     # ---------- Joueurs (buteurs et passeurs) ----------
-    joueurs = joueurs_mod.construire(contenus_joueurs or {}, ref, s)
+    joueurs = joueurs_mod.construire(contenus_joueurs or {}, ref, s, joueurs_mod.charger_corrections(comp.id))
 
     # ---------- Méta ----------
     logos = logos or {}

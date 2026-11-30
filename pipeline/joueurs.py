@@ -5,6 +5,10 @@ Endpoint v4 : GET /v4/competitions/{code}/scorers?season={année de début}&limi
                                           "team": {"name", "shortName", "tla"},
                                           "goals", "assists", "penalties", "playedMatches"}]}
 
+Départage (règle LFP du meilleur buteur) : à nombre de buts égal, celui qui a marqué le moins de penalties
+passe devant. Les écarts connus entre l'API et le décompte officiel sont corrigés à la main dans
+config/corrections/joueurs.yaml (chaque correction cite sa source).
+
 Limite connue : l'API ne liste que des buteurs. Un joueur qui a fait des passes décisives sans marquer
 n'y figure pas ; le classement des passeurs est donc celui des passeurs *parmi les buteurs*.
 
@@ -20,7 +24,7 @@ from pathlib import Path
 
 import requests
 
-from .config import DOSSIER_DONNEES, Competition, saison_precedente
+from .config import DOSSIER_CONFIG, DOSSIER_DONNEES, Competition, _lire_yaml, saison_precedente
 from .sources import footballdata_org as fdo
 
 URL = "https://api.football-data.org/v4/competitions/{code}/scorers?season={annee}&limit={limite}"
@@ -96,6 +100,32 @@ def mettre_a_jour(comp: Competition, hors_ligne: bool = False, racine: Path = DO
     return contenus, alertes
 
 
+def ordre(j: dict) -> tuple:
+    """Ordre du classement des buteurs : buts, puis le moins de penalties (règle LFP), puis passes."""
+    return (-j["buts"], j["penalties"], -j["passes"], j["nom"] or "")
+
+
+def charger_corrections(cid: str, dossier: Path = DOSSIER_CONFIG) -> dict[str, list[dict]]:
+    chemin = dossier / "corrections" / "joueurs.yaml"
+    return (_lire_yaml(chemin).get(cid) or {}) if chemin.exists() else {}
+
+
+def corriger(joueurs: list[dict], corrections: list[dict]) -> list[str]:
+    """Applique les corrections (sur place) ; renvoie celles qui ne trouvent pas leur joueur."""
+    orphelines = []
+    for c in corrections or []:
+        cible = next((j for j in joueurs if j["nom"] == c["joueur"]), None)
+        if cible is None:
+            orphelines.append(c["joueur"])
+            continue
+        for champ in ("buts", "passes", "penalties"):
+            if champ in c:
+                cible[champ] = int(c[champ])
+        cible["corrige"] = True
+    joueurs.sort(key=ordre)
+    return orphelines
+
+
 def normaliser(contenu: bytes, ref) -> tuple[list[dict], list[str]]:
     """Liste des joueurs (identifiants d'équipes du référentiel) et noms d'équipes non reconnus."""
     data = json.loads(contenu.decode("utf-8"))
@@ -115,18 +145,23 @@ def normaliser(contenu: bytes, ref) -> tuple[list[dict], list[str]]:
             "buts": buts, "passes": int(x.get("assists") or 0), "penalties": int(x.get("penalties") or 0),
             "matchs": int(matchs) if matchs else None,
         })
-    joueurs.sort(key=lambda j: (-j["buts"], -j["passes"], j["penalties"], j["nom"] or ""))
+    joueurs.sort(key=ordre)
     return joueurs, sorted(inconnus)
 
 
-def construire(contenus: dict[str, bytes], ref, saison_courante: str) -> dict | None:
+def construire(contenus: dict[str, bytes], ref, saison_courante: str,
+               corrections: dict[str, list[dict]] | None = None) -> dict | None:
     """Contenu de joueurs.json : saison en cours complète + meilleurs buteurs et passeurs des saisons passées."""
     if saison_courante not in contenus:
         return None
+    corrections = corrections or {}
+    orphelines = []
     courants, inconnus = normaliser(contenus[saison_courante], ref)
+    orphelines += corriger(courants, corrections.get(saison_courante))
     historique = []
     for s in sorted((x for x in contenus if x != saison_courante), reverse=True):
         js, inc = normaliser(contenus[s], ref)
+        orphelines += corriger(js, corrections.get(s))
         inconnus += inc
         if not js:
             continue
@@ -134,4 +169,4 @@ def construire(contenus: dict[str, bytes], ref, saison_courante: str) -> dict | 
         historique.append({"saison": s, "buteurs": js[:TOP_HISTORIQUE],
                            "passeurs": [j for j in passeurs[:3] if j["passes"] > 0]})
     return {"saison": saison_courante, "joueurs": courants, "historique": historique,
-            "equipes_non_reconnues": sorted(set(inconnus))}
+            "equipes_non_reconnues": sorted(set(inconnus)), "corrections_sans_joueur": orphelines}

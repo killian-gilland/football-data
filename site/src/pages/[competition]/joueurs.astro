@@ -16,8 +16,9 @@ const d = ctx.lire("joueurs.json");
 const js = d.joueurs;
 const decisifs = (j) => j.buts + j.passes;
 const parMatch = (j) => (j.matchs ? j.buts / j.matchs : null);
-// Rang partagé en cas d'égalité de buts (1, 1, 1, 4…)
-const rangs = js.map((j) => 1 + js.filter((x) => x.buts > j.buts).length);
+// Règle LFP : à buts égaux, le moins de penalties passe devant ; rang partagé seulement si buts et penalties sont égaux.
+const devant = (x, j) => x.buts > j.buts || (x.buts === j.buts && x.penalties < j.penalties);
+const rangs = js.map((j) => 1 + js.filter((x) => devant(x, j)).length);
 const maxButs = Math.max(1, ...js.map((j) => j.buts));
 const buteur = js[0];
 const passeurs = js.filter((j) => j.passes > 0).sort((a, b) => b.passes - a.passes || b.buts - a.buts);
@@ -33,7 +34,7 @@ const parClub = meta.equipes_saison.map((eid) => {
   return { eid, top: siens[0], part: siens[0] && total ? siens[0].buts / total : null };
 });
 const NB_VISIBLES = 25;  // le reste du classement s'affiche à la demande
-const nomsTop = (liste) => liste.filter((j) => j.buts === liste[0]?.buts);
+const nomsTop = (liste) => liste.filter((j) => j.buts === liste[0]?.buts && j.penalties === liste[0]?.penalties);
 ---
 <Base
   titre={`Buteurs et passeurs ${meta.competition.nom} ${meta.saison}`}
@@ -162,7 +163,7 @@ const nomsTop = (liste) => liste.filter((j) => j.buts === liste[0]?.buts);
     <section class="section">
       <header>
         <h2>Meilleurs buteurs des saisons passées</h2>
-        <p class="discret">Les trois premiers buteurs et le meilleur passeur de chaque saison disponible chez notre source.</p>
+        <p class="discret">Les trois premiers buteurs et le meilleur passeur de chaque saison disponible chez notre source. À nombre de buts égal, le joueur qui a marqué le moins de penalties passe devant (règle de la LFP).</p>
       </header>
       <div class="tableau">
         <table>
@@ -175,7 +176,7 @@ const nomsTop = (liste) => liste.filter((j) => j.buts === liste[0]?.buts);
                   const j = h.buteurs[k];
                   return (
                     <td class={`g ${k > 0 ? "cache-mobile" : ""}`}>
-                      {j && <span class="j-histo"><span>{j.nom} <b>{j.buts}</b></span><span class="tres-discret">{clubJ(j)}</span></span>}
+                      {j && <span class="j-histo"><span>{j.nom} <b>{j.buts}</b>{j.corrige && <span class="tres-discret" data-tip="Corrigé|Total officiel de la LFP|Notre source donnait un autre chiffre"> *</span>}</span><span class="tres-discret">{clubJ(j)}</span></span>}
                     </td>
                   );
                 })}
@@ -188,7 +189,7 @@ const nomsTop = (liste) => liste.filter((j) => j.buts === liste[0]?.buts);
     </section>
   )}
 
-  <p class="tres-discret">Source : football-data.org, mise à jour avec le reste du site.</p>
+  <p class="tres-discret">Source : football-data.org, mise à jour avec le reste du site. * Chiffre corrigé à la main d'après le décompte officiel de la LFP, quand notre source en diffère.</p>
   <script>
     // Bouton « Voir les N buteurs » : déplie / replie le classement complet (le tri reste actif).
     for (const b of document.querySelectorAll("[data-deplier]")) {
