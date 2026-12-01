@@ -46,7 +46,8 @@ def _agreger(v: pd.DataFrame, bareme: dict) -> pd.DataFrame:
 def _mini_championnat(v: pd.DataFrame, groupe: list[str], bareme: dict) -> pd.DataFrame | None:
     """Classement restreint aux matchs entre équipes du groupe ; None si tous les matchs ne sont pas joués."""
     sous = v[v["equipe"].isin(groupe) & v["adversaire"].isin(groupe)]
-    attendu = len(groupe) * (len(groupe) - 1)  # aller + retour, vu de chaque côté / 2 * 2
+    # n(n-1) matchs (aller et retour), chacun présent deux fois dans la vue (une ligne par équipe)
+    attendu = 2 * len(groupe) * (len(groupe) - 1)
     if len(sous) < attendu:
         return None
     return _agreger(sous, bareme)

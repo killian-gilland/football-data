@@ -38,6 +38,18 @@ def test_confrontations_ignorees_si_le_retour_n_est_pas_joue():
     assert t["equipe"].iloc[0] in ("a", "b")  # pas d'erreur, critère suivant utilisé
 
 
+def test_un_seul_match_joue_entre_deux_egaux_departage_aux_buts_marques():
+    # Cas Lyon-Nice 2026-27 : a a battu b à l'aller, le retour n'est pas joué ; mêmes points et même
+    # différence de buts. La confrontation directe ne compte pas encore : b, meilleure attaque, passe devant.
+    sc = {("a", "b"): (2, 1), ("b", "a"): (0, 0), ("a", "c"): (0, 1), ("c", "a"): (1, 0),
+          ("b", "c"): (4, 0), ("c", "b"): (4, 0)}
+    m = faire_saison(["a", "b", "c"], scores=sc)
+    m.loc[(m["dom"] == "b") & (m["ext"] == "a"), ["statut", "buts_dom", "buts_ext"]] = ["a_venir", None, None]
+    t = classement(m, FMT).set_index("equipe")
+    assert (t.loc["a", "pts"], t.loc["a", "diff"]) == (t.loc["b", "pts"], t.loc["b", "diff"]) == (3, -1)
+    assert t.loc["b", "rang"] < t.loc["a", "rang"]
+
+
 def test_bareme_a_2_points_et_penalite():
     sc = {("a", "b"): (1, 0), ("b", "a"): (1, 1)}
     t = classement(faire_saison(["a", "b"], scores=sc), {**FMT, "points": {"victoire": 2, "nul": 1},
