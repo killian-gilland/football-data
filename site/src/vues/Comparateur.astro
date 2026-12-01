@@ -9,7 +9,7 @@ const equipes = ctx.lire("comparateur.json").map((x) => ({ ...x, nom: ctx.court(
 ---
 <Base ctx={ctx}
   titre={`Comparateur d'équipes ${meta.competition.nom} ${meta.saison}`}
-  description={`Comparez deux équipes de ${meta.competition.nom} ${meta.saison} : profil radar, attaque, défense, tirs, occasions, corners, discipline, forme et note Elo.`}
+  description={`Comparez deux équipes de ${meta.competition.nom} ${meta.saison} : profil radar, attaque, défense, tirs, occasions, corners, discipline, forme et note de force.`}
   slug={ctx.slug}
   actif="comparateur"
 >

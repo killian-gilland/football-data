@@ -94,6 +94,15 @@ def test_evolution_des_chances_une_valeur_par_journee(comp_test):
     evo = evolution_chances(m, comp_test, "2024-25", n_sims=500)
     assert evo["journees"][0] == 0                     # pronostic d'avant-saison
     for e in evo["equipes"]:
-        assert len(e["titre"]) == len(evo["journees"])
+        assert len(e["titre"]) == len(evo["journees"]) == len(e["note"])  # note de force après chaque journée
     total = [sum(e["titre"][k] for e in evo["equipes"]) for k in range(len(evo["journees"]))]
     np.testing.assert_allclose(total, 1, atol=1e-9)    # un seul champion par saison simulée
+
+
+def test_periodes_des_modeles_du_journal():
+    from pipeline import predictions
+    j = [{"modele": "ensemble", "horodatage": "2026-11-24T21:00:00+00:00"},
+         {"modele": "ensemble", "horodatage": "2026-11-30T21:00:00+00:00"},
+         {"modele": "dixon_coles", "horodatage": "2026-12-01T21:00:00+00:00"}]
+    assert predictions.periodes_modeles(j) == [{"modele": "ensemble", "depuis": "2026-11-24T21:00:00+00:00"},
+                                               {"modele": "dixon_coles", "depuis": "2026-12-01T21:00:00+00:00"}]

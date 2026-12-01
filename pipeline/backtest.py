@@ -14,10 +14,11 @@ import pandas as pd
 
 from .config import Competition, saison_precedente
 from .modeles import dixon_coles as dc
-from .modeles import elo as elo_mod
 from .modeles import metriques as mt
 
-MODELES = ("elo", "dixon_coles", "ensemble")
+# Un seul modèle depuis le 1er décembre 2026 : l'Elo (seul ou en moyenne avec Dixon-Coles) n'améliorait pas
+# le backtest (RPS 0,2077 pour l'Elo, 0,2059 pour Dixon-Coles comme pour la moyenne des deux, 2012-13 à 2025-26).
+MODELES = ("dixon_coles",)
 
 
 @dataclass
@@ -43,48 +44,30 @@ def frequences_naives(matchs: pd.DataFrame, avant: pd.Timestamp, saisons: int = 
     return np.bincount(y, minlength=3) / len(y)
 
 
-def logit_elo(hist_elo: pd.DataFrame, avant: pd.Timestamp, params: elo_mod.ParamsElo,
-              saisons_echauffement: int = 2) -> elo_mod.LogitOrdonne:
-    h = hist_elo[hist_elo["date"] < avant]
-    h = h[h["saison"].isin(sorted(h["saison"].unique())[saisons_echauffement:])]
-    ecart = h["elo_dom_avant"] + params.avantage_domicile - h["elo_ext_avant"]
-    return elo_mod.LogitOrdonne().ajuster(ecart.to_numpy(), h["y"].to_numpy())
-
-
-def walk_forward(matchs: pd.DataFrame, saisons_test: list[str], params_elo=elo_mod.ParamsElo(),
-                 params_dc=dc.ParamsDC()) -> pd.DataFrame:
-    hist_elo, _ = elo_mod.calculer(matchs, params_elo)
+def walk_forward(matchs: pd.DataFrame, saisons_test: list[str], params_dc=dc.ParamsDC()) -> pd.DataFrame:
     joues = matchs[matchs["statut"] == "joue"].copy()
     joues["y"] = mt.issue_index(joues["buts_dom"], joues["buts_ext"])
-    hist_elo = hist_elo.merge(joues[["match_id", "y"]], on="match_id")
     blocs = []
     for s in saisons_test:
         js = joues[joues["saison"] == s].sort_values("date")
         if js.empty:
             continue
         debut = js["date"].min()
-        logit = logit_elo(hist_elo, debut, params_elo)
         naif = frequences_naives(matchs, debut)
         ctx = contexte_saison(matchs, s)
-        he = hist_elo.set_index("match_id")
         semaines = js["date"].dt.to_period("W-MON")  # semaines du mardi au lundi : une journée = un bloc
         for _, g in js.groupby(semaines):
             date_ref = g["date"].min()
             modele = dc.ajuster(matchs, date_ref, ctx.equipes, ctx.promus, ctx.relegues, params_dc)
             p_dc = modele.predire_1n2(g["dom"].to_numpy(), g["ext"].to_numpy())
             ld, le = modele.lambdas(g["dom"].to_numpy(), g["ext"].to_numpy())
-            e = he.loc[g["match_id"]]
-            ecart = (e["elo_dom_avant"] + params_elo.avantage_domicile - e["elo_ext_avant"]).to_numpy()
-            p_elo = logit.predire(ecart)
             b = g[["match_id", "saison", "date", "dom", "ext", "buts_dom", "buts_ext", "y"]].copy()
-            for nom, p in (("elo", p_elo), ("dixon_coles", p_dc), ("ensemble", (p_elo + p_dc) / 2),
-                           ("naif", np.tile(naif, (len(g), 1))),
+            for nom, p in (("dixon_coles", p_dc), ("naif", np.tile(naif, (len(g), 1))),
                            ("marche", mt.probas_cotes(g["cote_dom"], g["cote_nul"], g["cote_ext"])),
                            ("cloture", mt.probas_cotes(g["cote_clot_dom"], g["cote_clot_nul"], g["cote_clot_ext"]))):
                 for k, issue in enumerate(mt.ISSUES):
                     b[f"p_{nom}_{issue}"] = p[:, k]
             b["lambda_dom"], b["lambda_ext"] = ld, le
-            b["elo_dom"], b["elo_ext"] = e["elo_dom_avant"].to_numpy(), e["elo_ext_avant"].to_numpy()
             blocs.append(b)
     return pd.concat(blocs, ignore_index=True)
 

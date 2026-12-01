@@ -92,7 +92,7 @@ const parDefaut = [...classement.lignes.slice(0, 4), ...classement.lignes.slice(
         <thead>
           <tr>
             <th class="g" colspan="2">Équipe</th><th>J</th><th>G</th><th>N</th><th>P</th><th class="cache-mobile">BP</th><th class="cache-mobile">BC</th>
-            <th>Diff</th><th>Pts</th><th class="g">Forme</th><th data-tip="Note Elo maison">Elo</th>
+            <th>Diff</th><th>Pts</th><th class="g">Forme</th><th data-tip="Note de force : écart de buts attendu par match contre une équipe moyenne, sur terrain neutre (modèle Dixon-Coles)">Force</th>
             {!archive && <th data-tip="Points attendus en fin de saison (moyenne des simulations)">Projection</th>}
           </tr>
         </thead>
@@ -104,7 +104,7 @@ const parDefaut = [...classement.lignes.slice(0, 4), ...classement.lignes.slice(
               <td class="j">{l.j}</td><td>{l.g}</td><td>{l.n}</td><td>{l.p}</td><td class="cache-mobile">{l.bp}</td><td class="cache-mobile">{l.bc}</td>
               <td class="diff">{fmt.signe(l.diff, 0)}</td><td class="pts">{l.pts}{l.penalite > 0 && <span class="negatif" title="Pénalité"> (−{l.penalite})</span>}</td>
               <td class="g"><Forme resultats={l.forme} /></td>
-              <td>{fmt.ent(l.elo)}</td>
+              <td>{fmt.signe(l.note, 2)}</td>
               {!archive && <td>{fmt.num(l.points_attendus_fin, 0)} pts</td>}
             </tr>
           ))}

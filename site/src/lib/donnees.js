@@ -144,9 +144,9 @@ export const LIBELLES_ZONES = {
 };
 
 export const LIBELLES_MODELES = {
-  elo: "Elo",
   dixon_coles: "Dixon-Coles",
-  ensemble: "Ensemble Elo + Dixon-Coles",
+  // Modèle des prédictions publiées jusqu'au 1er décembre 2026 (journal public)
+  ensemble: "Moyenne Elo + Dixon-Coles",
   naif: "Référence naïve",
   marche: "Bookmakers (avant-match)",
   cloture: "Bookmakers (clôture)",

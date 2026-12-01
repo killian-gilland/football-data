@@ -16,7 +16,8 @@ import pandas as pd
 from .config import DOSSIER_DONNEES
 from .modeles import metriques as mt
 
-VERSION_MODELE = "v1"
+# v1 : moyenne Elo + Dixon-Coles (« ensemble ») ; v2 (1er décembre 2026) : Dixon-Coles seul.
+VERSION_MODELE = "v2"
 
 
 def chemin_journal(cid: str, racine: Path = DOSSIER_DONNEES) -> Path:
@@ -71,6 +72,15 @@ def retenues(journal: list[dict]) -> dict[str, dict]:
     return res
 
 
+def periodes_modeles(journal: list[dict]) -> list[dict]:
+    """Modèles successifs du journal, avec la date de leur première prédiction (ordre chronologique)."""
+    res: list[dict] = []
+    for e in journal:
+        if not res or res[-1]["modele"] != e["modele"]:
+            res.append({"modele": e["modele"], "depuis": e["horodatage"]})
+    return res
+
+
 def evaluer(journal: list[dict], matchs: pd.DataFrame) -> dict:
     ret = retenues(journal)
     joues = set(matchs.loc[matchs["statut"] == "joue", "match_id"])
@@ -78,16 +88,16 @@ def evaluer(journal: list[dict], matchs: pd.DataFrame) -> dict:
     j = matchs[(matchs["statut"] == "joue") & matchs["match_id"].isin(ret)].copy()
     if j.empty:
         return {"n_predictions": len(journal), "n_evaluees": 0, "liste": [], "en_attente": en_attente,
-                "premiere": journal[0]["horodatage"] if journal else None}
+                "premiere": journal[0]["horodatage"] if journal else None, "modeles": periodes_modeles(journal)}
     p = np.array([ret[m]["p"] for m in j["match_id"]])
     p = p / p.sum(axis=1, keepdims=True)
     y = mt.issue_index(j["buts_dom"], j["buts_ext"])
     marche = mt.probas_cotes(j["cote_dom"], j["cote_nul"], j["cote_ext"])
     ok = ~np.isnan(marche).any(axis=1)
     rps = mt.rps(p, y)
-    liste = [{"match_id": m, "horodatage": ret[m]["horodatage"], "p": ret[m]["p"],
+    liste = [{"match_id": m, "horodatage": ret[m]["horodatage"], "p": ret[m]["p"], "modele": ret[m]["modele"],
               "issue": ["dom", "nul", "ext"][int(yy)], "rps": float(r)} for m, yy, r in zip(j["match_id"], y, rps)]
     return {"n_predictions": len(journal), "n_evaluees": int(len(j)),
             "modele": mt.resume(p, y), "marche": mt.resume(marche[ok], y[ok]) if ok.any() else None,
             "liste": sorted(liste, key=lambda x: x["horodatage"], reverse=True), "en_attente": en_attente,
-            "premiere": journal[0]["horodatage"]}
+            "premiere": journal[0]["horodatage"], "modeles": periodes_modeles(journal)}

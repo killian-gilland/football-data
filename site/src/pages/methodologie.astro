@@ -1,11 +1,10 @@
 ---
 import Base from "../layouts/Base.astro";
-import { competitions, contexte, fmt, LIBELLES_MODELES } from "../lib/donnees.js";
+import { competitions, contexte, fmt } from "../lib/donnees.js";
 
 const meta = competitions()[0];
 const ctx = contexte(meta.competition.slug);
 const bt = ctx.lire("backtest.json");
-const pe = bt.parametres.elo;
 const pd = bt.parametres.dixon_coles;
 const io = bt.indice_occasions;
 const q = meta.qualite;
@@ -18,7 +17,7 @@ const alertes = q.controles.filter((c) => !c.ok);
 ---
 <Base
   titre="Méthodologie : données, modèles et validation"
-  description="Comment sont calculées nos statistiques, nos probabilités de match et nos simulations : sources de données ouvertes, modèles Elo et Dixon-Coles, backtests et contrôles qualité."
+  description="Comment sont calculées nos statistiques, nos probabilités de match et nos simulations : sources de données ouvertes, modèle Dixon-Coles, note de force, backtests et contrôles qualité."
   slug={ctx.slug}
   actif="methodologie"
 >
@@ -35,7 +34,7 @@ const alertes = q.controles.filter((c) => !c.ok);
     <li><b>Résultats, statistiques de match et cotes</b> : <a href="https://www.football-data.co.uk/">football-data.co.uk</a>, un fichier par saison depuis 1993-94. Tirs, corners et cartons disponibles depuis {premiereStats ?? "—"}, cotes depuis {premiereCotes ?? "—"}, cotes de clôture depuis {premiereCloture ?? "—"}.</li>
     <li><b>Scores en quasi-direct et résultats du soir</b> : <a href="https://www.football-data.org/">football-data.org</a> (offre gratuite, scores avec un léger retard). football-data.co.uk ne publiant ses fichiers que deux fois par semaine, ces résultats sont intégrés provisoirement puis remplacés par ceux de football-data.co.uk, qui restent la référence.</li>
     <li><b>Calendrier de la saison en cours</b> : <a href="https://github.com/openfootball/football.json">openfootball</a> (domaine public), qui sert aussi de contrôle croisé des scores.</li>
-    <li>Aucune donnée individuelle de joueur : il n'existe pas de source ouverte pour la saison en cours. Le site est centré sur les équipes et les matchs.</li>
+    <li>Données de joueurs limitées aux buteurs et passeurs, fournies par <a href="https://www.football-data.org/">football-data.org</a> pour la saison en cours et les trois précédentes. Le reste du site est centré sur les équipes et les matchs.</li>
     <li>Pas de xG : aucun xG ouvert n'existe pour la saison en cours. Notre <b>indice d'occasions</b> (voir plus bas) n'en est pas un.</li>
   </ul>
 
@@ -58,28 +57,31 @@ const alertes = q.controles.filter((c) => !c.ok);
     sont renseignées dans notre configuration.
   </p>
 
-  <h2>4. Note Elo</h2>
-  <p>
-    Chaque équipe a une note, mise à jour après chaque match : K = {pe.k}, avantage du terrain = {pe.avantage_domicile} points
-    Elo, multiplicateur selon l'écart de buts (×1,5 pour deux buts d'écart, davantage au-delà). Entre deux saisons, les
-    notes reviennent de {fmt.pct(pe.regression)} vers la moyenne ; une équipe promue reçoit la note moyenne des équipes
-    reléguées. L'écart de notes est converti en probabilités 1/N/2 par un modèle logit ordonné ajusté sur les saisons
-    précédentes.
-  </p>
-
-  <h2>5. Modèle de buts Dixon-Coles</h2>
+  <h2>4. Modèle de buts Dixon-Coles</h2>
   <p>
     Chaque équipe a une force d'attaque et une force de défense ; les buts de chaque équipe suivent une loi de Poisson
     dont la moyenne dépend de ces forces et de l'avantage du terrain. La correction de Dixon et Coles (1997) ajuste la
     fréquence des petits scores (0-0, 1-0, 0-1, 1-1). Les matchs comptent d'autant moins qu'ils sont anciens (poids
     divisé par deux en {fmt.ent(Math.log(2) / pd.xi)} jours environ, fenêtre de {Math.round(pd.fenetre_jours / 365)} ans).
     Une légère régularisation évite les valeurs extrêmes ; les promus sont tirés vers le niveau moyen des équipes
-    reléguées tant qu'ils ont peu joué. Ce modèle donne les scores les plus probables et sert aux simulations.
+    reléguées tant qu'ils ont peu joué. Ce modèle donne les probabilités de chaque match, les scores les plus probables
+    et sert aux simulations.
   </p>
+  <p class="discret">
+    Jusqu'au 1er décembre 2026, les probabilités affichées étaient la moyenne de ce modèle et d'un modèle Elo. Sur le
+    backtest 2012-13 à 2025-26 (4 997 matchs), cette moyenne n'apportait rien : RPS de 0,2059, exactement comme
+    Dixon-Coles seul, contre 0,2077 pour l'Elo seul. L'Elo a donc été retiré. Les prédictions déjà publiées dans le
+    journal restent celles de l'époque.
+  </p>
+
+  <h2>5. Note de force</h2>
   <p>
-    Le modèle affiché sur le site est <b>{LIBELLES_MODELES[bt.modele_principal]}</b>
-    {bt.modele_principal === "ensemble" && " (moyenne des probabilités des deux modèles)"} : c'est celui qui obtient le
-    meilleur RPS en backtest parmi les modèles validés. Ce choix est refait automatiquement à chaque mise à jour.
+    La note de force d'une équipe est l'écart de buts qu'elle obtiendrait en moyenne, par match, contre une équipe
+    moyenne du championnat sur terrain neutre, d'après le modèle Dixon-Coles : buts marqués attendus moins buts
+    encaissés attendus. Une note de +1,00 correspond à un but d'avance par match ; 0, au niveau moyen. Elle est
+    recalculée après chaque journée (pages équipes et classement de puissance) et à la fin de chaque saison depuis
+    1993-94 (historique des clubs). Pour le calendrier restant, la note de chaque adversaire est prise à domicile ou à
+    l'extérieur selon le lieu du match.
   </p>
 
   <h2>6. Validation (backtest walk-forward)</h2>

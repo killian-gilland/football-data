@@ -14,7 +14,7 @@ const MESURES = [
   ["ext", "Points à l'extérieur", (x) => x.ext?.pts, (v) => num(v, 0), true],
   ["cs", "Matchs sans encaisser", (x) => x.clean_sheets, (v) => num(v, 0), true],
   ["forme", "Points sur les 5 derniers", (x) => x.forme5, (v) => num(v, 0), true],
-  ["elo", "Note Elo", (x) => x.elo, (v) => num(v, 0), true],
+  ["note", "Note de force (écart de buts attendu / match)", (x) => x.note, (v) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${num(Math.abs(v), 2)}`, true],
   ["iop", "Occasions créées / match", (x) => x.io?.pour_par_match, (v) => num(v, 2), true],
   ["ioc", "Occasions concédées / match", (x) => x.io?.contre_par_match, (v) => num(v, 2), false],
   ["tirs", "Tirs / match", (x) => x.tirs?.tirs_par_match, (v) => num(v), true],

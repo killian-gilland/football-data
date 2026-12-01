@@ -11,7 +11,7 @@ const { meta } = ctx;
 const bt = ctx.lire("backtest.json");
 const pr = ctx.lire("predictions.json");
 const principal = bt.modele_principal;
-const ordre = ["ensemble", "dixon_coles", "elo", "marche", "cloture", "naif"];
+const ordre = ["dixon_coles", "marche", "cloture", "naif"];
 const ps = bt.par_saison;
 const series = [
   [principal, "var(--serie-1)", LIBELLES_MODELES[principal]],
@@ -52,6 +52,7 @@ const evLib = { titre: "Titre", top3: "Top 3", bas3: "3 dernières places" };
     Chaque jour, les probabilités des matchs des 10 jours suivants sont horodatées et ajoutées au journal, sans jamais
     modifier les lignes existantes. Pour chaque match, on évalue la dernière prédiction enregistrée avant le jour du match.
     {pr.premiere && <> Journal ouvert le {new Date(pr.premiere).toLocaleDateString("fr-FR", { dateStyle: "long" })}.</>}
+    {pr.modeles?.length > 1 && <> Modèles successifs : {pr.modeles.map((x, i) => `${LIBELLES_MODELES[x.modele] ?? x.modele} ${i === 0 ? "à partir du" : "depuis le"} ${new Date(x.depuis).toLocaleDateString("fr-FR", { dateStyle: "long" })}`).join(", puis ")}. Les prédictions déjà publiées ne sont jamais recalculées.</>}
   </p>
   <div class="grille">
     <div class="carte"><div class="sur-titre">Prédictions enregistrées</div><div class="chiffre">{pr.n_predictions}</div></div>

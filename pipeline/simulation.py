@@ -130,7 +130,7 @@ def evolution_chances(matchs: pd.DataFrame, comp, saison: str, sigma: float = 0.
     journees = [0] + sorted(int(j) for j in joues["journee"].dropna().unique())
     ctx = contexte_saison(matchs, saison)
     groupes = groupes_de_zones(fmt, len(ctx.equipes))
-    series: dict[str, dict[str, list]] = {e: {g: [] for g in [*groupes, "points"]} for e in ctx.equipes}
+    series: dict[str, dict[str, list]] = {e: {g: [] for g in [*groupes, "points", "note"]} for e in ctx.equipes}
     retenues = []
     for j in journees:
         etat = cur.copy()
@@ -149,6 +149,8 @@ def evolution_chances(matchs: pd.DataFrame, comp, saison: str, sigma: float = 0.
             for g in groupes:
                 series[e["equipe"]][g].append(round(e["zones"][g], 4))
             series[e["equipe"]]["points"].append(round(e["points_attendus"], 1))
+        for e in ctx.equipes:  # note de force (écart de buts attendu contre une équipe moyenne) après la journée
+            series[e]["note"].append(round(modele.note(e), 3))
     return {"journees": retenues, "groupes": list(groupes), "n_simulations": n_sims,
             "equipes": [{"equipe": e, **v} for e, v in series.items()]}
 

@@ -67,12 +67,6 @@ const jsonld = {
           </>
         )}
         {pred.lambda && <p class="tres-discret" style="margin-top:8px">Buts attendus : {d} {fmt.num(pred.lambda[0], 2)} · {e} {fmt.num(pred.lambda[1], 2)}</p>}
-        {pred.p_elo && (
-          <details style="margin-top:8px">
-            <summary>Détail par modèle</summary>
-            <p class="discret">Elo seul : {pred.p_elo.map((x) => fmt.pct(x)).join(" / ")} · Dixon-Coles seul : {pred.p_dixon_coles.map((x) => fmt.pct(x)).join(" / ")}</p>
-          </details>
-        )}
       </section>
     )}
     {m.marche && (

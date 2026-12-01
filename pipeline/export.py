@@ -25,7 +25,6 @@ from . import simulation as sim_mod
 from .classement import classement, evolution_par_journee, vue_equipes
 from .config import DOSSIER_EXPORT, Competition, charger_referentiel
 from .modeles import dixon_coles as dc
-from .modeles import elo as elo_mod
 from .modeles import indice_occasions as io_mod
 from .modeles import metriques as mt
 from .referentiel import Referentiel
@@ -119,31 +118,24 @@ def construire(comp: Competition, matchs: pd.DataFrame, rapport: dict, alertes: 
     pred_cur = pred[pred["saison"] == s].set_index("match_id") if len(pred) else pd.DataFrame()
 
     # ---------- Prévisions des matchs à venir ----------
-    hist_elo, notes = elo_mod.calculer(matchs)
-    if joues_cur.empty:  # nouvelle saison sans match joué : passage de saison appliqué à la main
-        prec = saisons_dispo[-2]
-        eq_prec = set(matchs.loc[matchs["saison"] == prec, "dom"])
-        notes = elo_mod.notes_debut_saison(notes, eq_prec, set(equipes_cur))
+    # Modèle ajusté au lendemain du dernier match joué : c'est aussi le dernier point de l'évolution par
+    # journée (simulation.evolution_chances), la note affichée et sa courbe coïncident donc.
     derniere_date = joues_cur["date"].max() if len(joues_cur) else cur["date"].min()
-    date_ref = max(pd.Timestamp(maintenant.date()), derniere_date + pd.Timedelta(days=1))
+    if len(joues_cur):
+        date_ref = derniere_date + pd.Timedelta(days=1)
+    else:
+        date_ref = max(pd.Timestamp(maintenant.date()), cur["date"].min() + pd.Timedelta(days=1))
     ctx = bt.contexte_saison(matchs, s)
     modele_dc = dc.ajuster(matchs, date_ref, ctx.equipes, ctx.promus, ctx.relegues)
-    joues_tous = matchs[matchs["statut"] == "joue"]
-    hist_elo["y"] = mt.issue_index(*joues_tous.set_index("match_id").loc[hist_elo["match_id"], ["buts_dom", "buts_ext"]].T.to_numpy())
-    logit = bt.logit_elo(hist_elo, date_ref, elo_mod.ParamsElo())
+    note = {e: modele_dc.note(e) for e in equipes_cur}
     previsions = []
     if len(a_venir):
-        p_dc = modele_dc.predire_1n2(a_venir["dom"].to_numpy(), a_venir["ext"].to_numpy())
-        ecart = np.array([notes[d] + elo_mod.ParamsElo().avantage_domicile - notes[e]
-                          for d, e in zip(a_venir["dom"], a_venir["ext"])])
-        p_elo = logit.predire(ecart)
-        p_sel = {"elo": p_elo, "dixon_coles": p_dc, "ensemble": (p_elo + p_dc) / 2}.get(principal, p_dc)
+        p_sel = modele_dc.predire_1n2(a_venir["dom"].to_numpy(), a_venir["ext"].to_numpy())
         ld, le = modele_dc.lambdas(a_venir["dom"].to_numpy(), a_venir["ext"].to_numpy())
         for i, r in enumerate(a_venir.itertuples()):
             m = dc.matrice_scores(ld[i], le[i], modele_dc.rho)
             previsions.append({"match_id": r.match_id, "date": r.date.strftime("%Y-%m-%d"),
-                               "modele": principal or "dixon_coles", "p": [float(x) for x in p_sel[i]],
-                               "p_elo": p_elo[i].tolist(), "p_dixon_coles": p_dc[i].tolist(),
+                               "modele": "dixon_coles", "p": [float(x) for x in p_sel[i]],
                                "scores": dc.scores_probables(m, 5), "lambda": [float(ld[i]), float(le[i])]})
     prev_par_id = {p["match_id"]: p for p in previsions}
 
@@ -161,24 +153,15 @@ def construire(comp: Competition, matchs: pd.DataFrame, rapport: dict, alertes: 
     chances = sim_mod.evolution_chances(matchs, comp, s, sigma=bt_sim["sigma_retenu"],
                                         n_sims=2000 if est_archive else 4000)
 
-    # ---------- Forces : Elo (avec variation sur la dernière journée) + attaque / défense du modèle ----------
+    # ---------- Forces : note Dixon-Coles (avec variation sur la dernière journée), attaque et défense ----------
+    # Note = écart de buts attendu par match contre une équipe moyenne, terrain neutre.
+    serie_note = {x["equipe"]: x["note"] for x in chances["equipes"]}
     forces = []
-    if len(joues_cur):
-        derniere_j = joues_cur["journee"].max()
-        debut_dern = joues_cur.loc[joues_cur["journee"] == derniere_j, "date"].min()
     for e in equipes_cur:
-        elo_avant = None
-        if len(joues_cur):
-            h = hist_elo[(hist_elo["date"] < debut_dern) & ((hist_elo["dom"] == e) | (hist_elo["ext"] == e))]
-            if len(h):
-                r = h.iloc[-1]
-                elo_avant = float(r["elo_dom_apres"] if r["dom"] == e else r["elo_ext_apres"])
-        i = modele_dc.index[e]
-        neutre = modele_dc.mu + modele_dc.gamma / 2
-        forces.append({"equipe": e, "elo": float(notes[e]), "elo_avant": elo_avant,
-                       "buts_pour": float(np.exp(neutre + modele_dc.attaque[i])),
-                       "buts_contre": float(np.exp(neutre + modele_dc.defense[i]))})
-    forces.sort(key=lambda f: -f["elo"])
+        sn = serie_note.get(e, [])
+        forces.append({"equipe": e, **modele_dc.forces(e),
+                       "note_avant": sn[-2] if len(sn) >= 2 and len(joues_cur) else None})
+    forces.sort(key=lambda f: -f["note"])
     sim_par_eq = {e["equipe"]: e for e in simulation["equipes"]}
 
     # ---------- Indice d'occasions ----------
@@ -219,7 +202,6 @@ def construire(comp: Competition, matchs: pd.DataFrame, rapport: dict, alertes: 
         a["ecart_modele"] = a["points"] - a["points_modele"]
 
     # ---------- Calendrier restant ----------
-    H = elo_mod.ParamsElo().avantage_domicile
     difficulte = {}
     for e in equipes_cur:
         lignes = []
@@ -232,10 +214,11 @@ def construire(comp: Competition, matchs: pd.DataFrame, rapport: dict, alertes: 
                 pts_att = bareme["victoire"] * pr["p"][0 if dom else 2] + bareme["nul"] * pr["p"][1]
             lignes.append({"match_id": r.match_id, "date": r.date, "journee": _num(r.journee), "adversaire": adv,
                            "lieu": "domicile" if dom else "exterieur",
-                           "elo_adversaire_ajuste": notes[adv] + (-H / 2 if dom else H / 2),
+                           # note de l'adversaire là où il joue (à l'extérieur si l'équipe reçoit)
+                           "note_adversaire": modele_dc.note(adv, "exterieur" if dom else "domicile"),
                            "points_attendus": pts_att, "p": pr["p"] if pr else None})
         difficulte[e] = {"matchs": lignes,
-                         "indice": float(np.mean([l["elo_adversaire_ajuste"] for l in lignes])) if lignes else None,
+                         "indice": float(np.mean([l["note_adversaire"] for l in lignes])) if lignes else None,
                          "points_attendus": float(sum(l["points_attendus"] or 0 for l in lignes))}
     avec = sorted([e for e in equipes_cur if difficulte[e]["indice"] is not None],
                   key=lambda e: -difficulte[e]["indice"])
@@ -256,7 +239,7 @@ def construire(comp: Competition, matchs: pd.DataFrame, rapport: dict, alertes: 
         if mid in prev_par_id:
             p = prev_par_id[mid]
             return {"type": "prevision", "modele": p["modele"], "p": p["p"], "scores": p["scores"],
-                    "lambda": p["lambda"], "p_elo": p["p_elo"], "p_dixon_coles": p["p_dixon_coles"]}
+                    "lambda": p["lambda"]}
         if mid in pred_cur.index and principal:
             r = pred_cur.loc[mid]
             m = dc.matrice_scores(r["lambda_dom"], r["lambda_ext"], modele_dc.rho)
@@ -307,10 +290,20 @@ def construire(comp: Competition, matchs: pd.DataFrame, rapport: dict, alertes: 
     # Archive : seules les équipes de la saison, sans l'historique toutes saisons (porté par la page du club).
     classements = {} if est_archive else hist.classements_saisons(matchs, comp)
     evolution = hist.evolution_par_equipe(classements) if classements else {}
-    long_elo = pd.concat([
-        hist_elo[["saison", "dom", "elo_dom_apres", "date"]].set_axis(["saison", "equipe", "elo", "date"], axis=1),
-        hist_elo[["saison", "ext", "elo_ext_apres", "date"]].set_axis(["saison", "equipe", "elo", "date"], axis=1)])
-    elo_fin_saison = long_elo.sort_values("date").groupby(["saison", "equipe"])["elo"].last()
+    # Note de chaque équipe en fin de saison, toutes saisons (page du club ; inutile pour une saison archivée)
+    note_fin_saison: dict[str, list[dict]] = {}
+    for sa in ([] if est_archive else saisons_dispo):
+        js = matchs[(matchs["saison"] == sa) & (matchs["statut"] == "joue")]
+        if js.empty or sa == s:
+            continue
+        cs = bt.contexte_saison(matchs, sa)
+        m_fin = dc.ajuster(matchs, js["date"].max() + pd.Timedelta(days=1), cs.equipes, cs.promus, cs.relegues)
+        for e in cs.equipes:
+            note_fin_saison.setdefault(e, []).append({"saison": sa, "note": round(m_fin.note(e), 3)})
+    if not est_archive and len(joues_cur):
+        for e in equipes_cur:
+            note_fin_saison.setdefault(e, []).append({"saison": s, "note": round(note[e], 3), "en_cours": True})
+    journees_note = chances["journees"]
     fichiers_equipes = {}
     toutes = sorted(set(matchs["dom"]) | set(matchs["ext"]))
     for e in (equipes_cur if est_archive else toutes):
@@ -323,8 +316,7 @@ def construire(comp: Competition, matchs: pd.DataFrame, rapport: dict, alertes: 
         d = {
             "id": e, "nom": ref.nom(e), "court": ref.court(e), "en_cours": e in equipes_cur,
             "evolution": evolution.get(e, []),
-            "elo_fin_saison": [{"saison": sa, "elo": float(v)} for sa, v in elo_fin_saison.xs(e, level=1).items()]
-            if e in elo_fin_saison.index.get_level_values(1) else [],
+            "note_fin_saison": note_fin_saison.get(e, []),
             "stats_par_saison": par_saison,
             "series_toutes_saisons": None if est_archive else series(list(ve["resultat"]))["record"],
             "confrontations": None if est_archive else hist.confrontations(matchs, e),
@@ -333,15 +325,14 @@ def construire(comp: Competition, matchs: pd.DataFrame, rapport: dict, alertes: 
         if e in equipes_cur:
             vc = v_cur[v_cur["equipe"] == e].sort_values("date")
             ligne = table.set_index("equipe").loc[e]
-            elo_saison = hist_elo[(hist_elo["saison"] == s) & ((hist_elo["dom"] == e) | (hist_elo["ext"] == e))]
             d["saison_courante"] = {
                 "saison": s, "rang": int(ligne["rang"]), "zone": ligne["zone"],
                 "stats": stats_saison(vc, bareme) if len(vc) else None,
                 "forme": forme(vc, bareme), "series": series(list(vc["resultat"])),
-                "elo": float(notes[e]),
-                "elo_rang": int(sorted(equipes_cur, key=lambda x: -notes[x]).index(e) + 1),
-                "elo_historique": [{"date": r.date, "elo": float(r.elo_dom_apres if r.dom == e else r.elo_ext_apres)}
-                                   for r in elo_saison.itertuples()],
+                "note": note[e],
+                "note_rang": int(sorted(equipes_cur, key=lambda x: -note[x]).index(e) + 1),
+                # 0 = avant la 1re journée
+                "note_historique": [{"journee": j, "note": v} for j, v in zip(journees_note, serie_note.get(e, []))],
                 "calendrier_restant": difficulte[e],
                 "simulation": sim_par_eq.get(e),
                 "attendu": attendu[e],
@@ -354,13 +345,13 @@ def construire(comp: Competition, matchs: pd.DataFrame, rapport: dict, alertes: 
                     "contre_par_match": float(modele_io.io(x["tirs_contre"], x["cadres_contre"]).mean())}
         fichiers_equipes[f"equipes/{e}.json"] = d
 
-    # ---------- Classement (avec forme, Elo, IO, simulation) ----------
+    # ---------- Classement (avec forme, note de force, IO, simulation) ----------
     lignes = []
     for r in table.itertuples():
         eq = fichiers_equipes[f"equipes/{r.equipe}.json"]["saison_courante"]
         lignes.append({"rang": r.rang, "equipe": r.equipe, "j": r.j, "g": r.g, "n": r.n, "p": r.p, "bp": r.bp,
                        "bc": r.bc, "diff": r.diff, "pts": r.pts, "penalite": r.penalite, "zone": r.zone,
-                       "forme": [x["resultat"] for x in eq["forme"]["derniers"]], "elo": eq["elo"],
+                       "forme": [x["resultat"] for x in eq["forme"]["derniers"]], "note": eq["note"],
                        "io": eq.get("io"), "points_attendus_fin": sim_par_eq[r.equipe]["points_attendus"]})
 
     # ---------- Comparateur (vecteur compact par équipe) ----------
@@ -375,7 +366,7 @@ def construire(comp: Competition, matchs: pd.DataFrame, rapport: dict, alertes: 
             "bp_pm": (g.get("bp") or 0) / j, "bc_pm": (g.get("bc") or 0) / j,
             "dom": st.get("domicile"), "ext": st.get("exterieur"),
             "tirs": st.get("tirs"), "corners": st.get("corners"), "discipline": st.get("discipline"),
-            "mi_temps": st.get("mi_temps"), "io": sc.get("io"), "elo": sc["elo"],
+            "mi_temps": st.get("mi_temps"), "io": sc.get("io"), "note": sc["note"],
             "forme5": sc["forme"]["points_5_derniers"], "clean_sheets": st.get("clean_sheets"),
             "titre": sc["simulation"]["titre"] if sc["simulation"] else None,
         })
@@ -414,7 +405,7 @@ def construire(comp: Competition, matchs: pd.DataFrame, rapport: dict, alertes: 
         "indice_occasions": {"coef_cadre": modele_io.coef_cadre, "coef_non_cadre": modele_io.coef_non_cadre,
                              "saisons": [saisons_app[0], saisons_app[-1]], "validation": io_validation}
         if modele_io else None,
-        "parametres": {"elo": vars(elo_mod.ParamsElo()), "dixon_coles": vars(dc.ParamsDC()),
+        "parametres": {"dixon_coles": vars(dc.ParamsDC()),
                        "dixon_coles_courant": {"domicile": modele_dc.gamma, "rho": modele_dc.rho, "mu": modele_dc.mu}},
     }
 

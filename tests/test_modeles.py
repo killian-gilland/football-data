@@ -3,7 +3,6 @@ import pandas as pd
 import pytest
 
 from pipeline.modeles import dixon_coles as dc
-from pipeline.modeles import elo
 from pipeline.modeles import metriques as mt
 from tests.conftest import faire_saison
 
@@ -74,33 +73,25 @@ def test_dixon_coles_sans_fuite_du_futur():
     assert m1.rho == m2.rho
 
 
-def test_elo_somme_nulle_et_avantage_domicile():
-    m = faire_saison(["a", "b", "c", "d"], scores={})
-    hist, notes = elo.calculer(m)
-    assert sum(notes.values()) == pytest.approx(4 * 1500)
-    # Notes avant un match = notes après le match précédent de l'équipe (pas de fuite)
-    premier = hist.iloc[0]
-    assert premier["elo_dom_avant"] == 1500 and premier["elo_ext_avant"] == 1500
+def test_note_de_force_ecart_de_buts_contre_une_equipe_moyenne():
+    m = dc.ModeleDC(equipes=["fort", "moyen", "faible"], attaque=np.array([0.4, 0.0, -0.3]),
+                    defense=np.array([-0.3, 0.0, 0.2]), mu=0.2, gamma=0.25)
+    f = m.forces("fort")
+    neutre = 0.2 + 0.25 / 2
+    assert f["buts_pour"] == pytest.approx(np.exp(neutre + 0.4))
+    assert f["buts_contre"] == pytest.approx(np.exp(neutre - 0.3))
+    assert f["note"] == pytest.approx(f["buts_pour"] - f["buts_contre"])
+    assert m.note("moyen") == pytest.approx(0.0)  # équipe moyenne contre équipe moyenne, terrain neutre
+    assert m.note("fort") > m.note("moyen") > m.note("faible")
+    # Recevoir aide, se déplacer pénalise ; le terrain neutre est entre les deux
+    assert m.note("faible", "domicile") > m.note("faible") > m.note("faible", "exterieur")
 
 
-def test_elo_promus_recoivent_la_note_des_relegues():
-    s1 = faire_saison(["a", "b", "c"], saison="2020-21", graine=3)
-    s2 = faire_saison(["a", "b", "x"], saison="2021-22", graine=4)
-    m = pd.concat([s1, s2], ignore_index=True)
-    hist, _ = elo.calculer(m, elo.ParamsElo(regression=0.0))
-    fin_c = hist[hist["saison"] == "2020-21"].apply(
-        lambda r: r["elo_dom_apres"] if r["dom"] == "c" else (r["elo_ext_apres"] if r["ext"] == "c" else np.nan), axis=1).dropna().iloc[-1]
-    debut_x = hist[(hist["saison"] == "2021-22") & ((hist["dom"] == "x") | (hist["ext"] == "x"))].iloc[0]
-    note_x = debut_x["elo_dom_avant"] if debut_x["dom"] == "x" else debut_x["elo_ext_avant"]
-    assert note_x == pytest.approx(fin_c)
-
-
-def test_logit_ordonne_monotone():
-    rng = np.random.default_rng(0)
-    x = rng.normal(0, 150, 3000)
-    lat = 0.006 * x + rng.logistic(size=3000)
-    y = np.where(lat > 0.5, 0, np.where(lat > -0.4, 1, 2))
-    lo = elo.LogitOrdonne().ajuster(x, y)
-    p = lo.predire(np.array([-200, 0, 200]))
-    assert np.all(np.diff(p[:, 0]) > 0) and np.all(np.diff(p[:, 2]) < 0)
-    np.testing.assert_allclose(p.sum(axis=1), 1)
+def test_note_coherente_avec_les_buts_attendus_d_un_match():
+    m = dc.ModeleDC(equipes=["a", "b"], attaque=np.array([0.1, -0.2]), defense=np.array([0.05, 0.1]),
+                    mu=0.15, gamma=0.3)
+    # Contre une équipe moyenne, les buts attendus sont ceux de lambdas() avec un adversaire à attaque/défense nulles
+    moy = dc.ModeleDC(equipes=["a", "moy"], attaque=np.array([0.1, 0.0]), defense=np.array([0.05, 0.0]),
+                      mu=0.15, gamma=0.3)
+    ld, le = moy.lambdas(["a"], ["moy"])
+    assert m.note("a", "domicile") == pytest.approx(float(ld[0] - le[0]))

@@ -71,9 +71,9 @@ const description = archive
           <span class="detail">{sc.forme.points_5_derniers} pts sur les 15 derniers</span>
         </div>
         <div>
-          <span class="etiquette">Note Elo</span>
-          <span class="valeur" data-compteur>{fmt.ent(sc.elo)}</span>
-          <span class="detail">{sc.elo_rang}e note du championnat</span>
+          <span class="etiquette" data-tip="Écart de buts attendu par match contre une équipe moyenne, terrain neutre (modèle Dixon-Coles)">Note de force</span>
+          <span class="valeur">{fmt.signe(sc.note, 2)}</span>
+          <span class="detail">{sc.note_rang}e note du championnat</span>
         </div>
         {sc.simulation && !archive && (
           <div>
@@ -247,12 +247,12 @@ const description = archive
         <section>
           <h2>Calendrier restant</h2>
           <p class="discret">
-            Difficulté : {sc.calendrier_restant.rang}e calendrier le plus difficile sur {meta.equipes_saison.length} (Elo moyen des
-            adversaires, ajusté domicile/extérieur : {fmt.ent(sc.calendrier_restant.indice)}). Points attendus sur ces matchs :
+            Difficulté : {sc.calendrier_restant.rang}e calendrier le plus difficile sur {meta.equipes_saison.length} (note de force
+            moyenne des adversaires, là où ils jouent : {fmt.signe(sc.calendrier_restant.indice, 2)}). Points attendus sur ces matchs :
             <b> {fmt.num(sc.calendrier_restant.points_attendus, 1)}</b>.
           </p>
           <div class="tableau"><table>
-            <thead><tr><th class="g">J</th><th class="g">Date</th><th class="g">Adversaire</th><th class="g">Lieu</th><th>Elo adv.</th><th>Victoire</th><th>Nul</th><th>Défaite</th></tr></thead>
+            <thead><tr><th class="g">J</th><th class="g">Date</th><th class="g">Adversaire</th><th class="g">Lieu</th><th data-tip="Note de force de l'adversaire, à domicile ou à l'extérieur selon le match">Force adv.</th><th>Victoire</th><th>Nul</th><th>Défaite</th></tr></thead>
             <tbody>
               {sc.calendrier_restant.matchs.map((x) => {
                 const dom = x.lieu === "domicile";
@@ -260,7 +260,7 @@ const description = archive
                   <tr>
                     <td class="g">{x.journee}</td><td class="g">{fmt.date(x.date)}</td>
                     <td class="g"><a href={ctx.lienMatch(x.match_id)}>{ctx.court(x.adversaire)}</a></td>
-                    <td class="g">{dom ? "Dom." : "Ext."}</td><td>{fmt.ent(x.elo_adversaire_ajuste)}</td>
+                    <td class="g">{dom ? "Dom." : "Ext."}</td><td>{fmt.signe(x.note_adversaire, 2)}</td>
                     <td>{x.p ? fmt.pct(dom ? x.p[0] : x.p[2]) : "—"}</td><td>{x.p ? fmt.pct(x.p[1]) : "—"}</td><td>{x.p ? fmt.pct(dom ? x.p[2] : x.p[0]) : "—"}</td>
                   </tr>
                 );
@@ -270,13 +270,14 @@ const description = archive
         </section>
       )}
 
-      {sc.elo_historique.length > 1 && (
+      {sc.note_historique.length > 1 && (
         <section>
-          <h2>Évolution de la note Elo {archive ? "pendant la saison" : "cette saison"}</h2>
-          <GraphLignes titre={`Note Elo de ${c}`} hauteur={200} formatY={(v) => fmt.ent(v)}
-            etiquettesX={sc.elo_historique.map((x) => fmt.date(x.date).replace(/ \d{4}$/, ""))}
+          <h2>Évolution de la note de force {archive ? "pendant la saison" : "cette saison"}</h2>
+          <GraphLignes titre={`Note de force de ${c}`} hauteur={200} formatY={(v) => fmt.signe(v, 2)}
+            etiquettesX={sc.note_historique.map((x) => (x.journee === 0 ? "Avant" : `J${x.journee}`))}
             series={[{ nom: c, couleur: "var(--serie-1)", sansEtiquette: true,
-              points: sc.elo_historique.map((x, i) => ({ i, y: x.elo, tip: `${fmt.date(x.date)} : ${fmt.ent(x.elo)}` })) }]} />
+              points: sc.note_historique.map((x, i) => ({ i, y: x.note, tip: `${x.journee === 0 ? "Avant la 1re journée" : `Après la ${x.journee}e journée`} : ${fmt.signe(x.note, 2)} but par match` })) }]} />
+          <p class="tres-discret">Écart de buts attendu par match contre une équipe moyenne, sur terrain neutre. 0 = niveau moyen.</p>
         </section>
       )}
 
@@ -318,14 +319,14 @@ const description = archive
     series={[{ nom: c, couleur: "var(--serie-1)", sansEtiquette: true,
       points: saisons.map((s, i) => rangParSaison[s] ? { i, y: rangParSaison[s].rang, tip: `${s} : ${rangParSaison[s].rang}e sur ${rangParSaison[s].equipes} (${rangParSaison[s].pts} pts)` } : { i, y: null }) }]} />
   <p class="tres-discret">Les saisons sans point : l'équipe ne jouait pas dans ce championnat.</p>
-  {eq.elo_fin_saison.length > 1 && (
+  {eq.note_fin_saison.length > 1 && (
     <>
-      <h3>Note Elo en fin de saison</h3>
-      <GraphLignes titre={`Note Elo de ${c} en fin de saison`} hauteur={200} formatY={(v) => fmt.ent(v)}
+      <h3>Note de force en fin de saison</h3>
+      <GraphLignes titre={`Note de force de ${c} en fin de saison`} hauteur={200} formatY={(v) => fmt.signe(v, 1)}
         etiquettesX={saisons.map((s) => s.slice(2))}
         series={[{ nom: c, couleur: "var(--serie-1)", sansEtiquette: true,
-          points: saisons.map((s, i) => { const x = eq.elo_fin_saison.find((y) => y.saison === s); return x ? { i, y: x.elo, tip: `${s} : ${fmt.ent(x.elo)}` } : { i, y: null }; }) }]} />
-      <p class="tres-discret">1500 correspond environ au niveau moyen. Une saison sans point : l'équipe était en division inférieure (sa note n'évolue pas).</p>
+          points: saisons.map((s, i) => { const x = eq.note_fin_saison.find((y) => y.saison === s); return x ? { i, y: x.note, tip: `${s}${x.en_cours ? " (en cours)" : ""} : ${fmt.signe(x.note, 2)} but par match` } : { i, y: null }; }) }]} />
+      <p class="tres-discret">Écart de buts attendu par match contre une équipe moyenne du championnat, sur terrain neutre (0 = niveau moyen). Une saison sans point : l'équipe n'était pas dans ce championnat.</p>
     </>
   )}
 

@@ -54,6 +54,19 @@ class ModeleDC:
         ld, le = self.lambdas(dom, ext)
         return np.array([probas_1n2(matrice_scores(a, b, self.rho)) for a, b in zip(ld, le)])
 
+    def forces(self, e: str, lieu: str = "neutre") -> dict[str, float]:
+        """Buts marqués et encaissés attendus par match contre une équipe moyenne (attaque et défense nulles),
+        à domicile, à l'extérieur ou sur terrain neutre. `note` = écart de buts attendu par match."""
+        i = self.index[e]
+        bonus = {"domicile": self.gamma, "exterieur": 0.0, "neutre": self.gamma / 2}[lieu]
+        malus = {"domicile": 0.0, "exterieur": self.gamma, "neutre": self.gamma / 2}[lieu]
+        pour = float(np.exp(self.mu + bonus + self.attaque[i]))
+        contre = float(np.exp(self.mu + malus + self.defense[i]))
+        return {"buts_pour": pour, "buts_contre": contre, "note": pour - contre}
+
+    def note(self, e: str, lieu: str = "neutre") -> float:
+        return self.forces(e, lieu)["note"]
+
 
 def tau(x, y, ld, le, rho):
     """Facteur de correction Dixon-Coles (vectorisé)."""

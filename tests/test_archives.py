@@ -50,7 +50,7 @@ def test_cache_reutilise_si_rien_ne_change(tmp_path, monkeypatch):
     appels = []
     monkeypatch.setattr(archives, "_construire_saison",
                         lambda args: (appels.append(args[2]) or (args[2], {"meta.json": {"saison": args[2]}})))
-    partage = {"principal": "ensemble", "sigma": 0.0, "modele_io": None}
+    partage = {"principal": "dixon_coles", "sigma": 0.0, "modele_io": None}
     f1, b1 = archives.construire_toutes(comp, m, {}, partage, racine=tmp_path, processus=1, saisons=["2001-02", "2002-03"])
     assert appels == ["2001-02", "2002-03"] and b1["en_cache"] == 0
     assert f1["saisons/2001-02/meta.json"] == {"saison": "2001-02"}
