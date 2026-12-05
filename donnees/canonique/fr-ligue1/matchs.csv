@@ -11954,7 +11954,7 @@ match_id,competition,saison,journee,date,heure,dom,ext,statut,buts_dom,buts_ext,
 2627-auxerre-marseille,fr-ligue1,2026-27,12,2026-11-29,15:00,auxerre,marseille,joue,0,2,0,2,17,13,4,5,7,7,13,10,3,0,1,0,3.59462,3.74738,1.928,4.09783,3.73783,1.81193,7,football-data.co.uk
 2627-lyon-monaco,fr-ligue1,2026-27,12,2026-11-29,20:45,lyon,monaco,joue,1,3,1,1,13,15,2,6,1,3,19,9,2,2,0,0,2.34291,3.31178,2.96378,2.27963,3.36244,3.05274,7,football-data.co.uk
 2627-toulouse-rennes,fr-ligue1,2026-27,12,2026-11-29,17:15,toulouse,rennes,joue,3,2,2,0,9,22,4,7,2,10,12,11,1,3,0,0,2.52062,3.54703,2.58712,2.16279,3.66694,3.02922,7,football-data.co.uk
-2627-toulouse-psg,fr-ligue1,2026-27,13,2026-12-04,20:45,toulouse,psg,a_venir,,,,,,,,,,,,,,,,,6.58736,5.03711,1.39045,,,,7,openfootball (calendrier)
+2627-toulouse-psg,fr-ligue1,2026-27,13,2026-12-04,20:45,toulouse,psg,joue,0,2,0,2,,,,,,,,,,,,,,,,,,,,football-data.org
 2627-lens-le-havre,fr-ligue1,2026-27,13,2026-12-05,20:45,lens,le-havre,a_venir,,,,,,,,,,,,,,,,,1.31535,5.41346,8.18573,,,,7,openfootball (calendrier)
 2627-lille-auxerre,fr-ligue1,2026-27,13,2026-12-05,17:15,lille,auxerre,a_venir,,,,,,,,,,,,,,,,,1.4495,4.33524,6.78863,,,,7,openfootball (calendrier)
 2627-monaco-angers,fr-ligue1,2026-27,13,2026-12-05,20:45,monaco,angers,a_venir,,,,,,,,,,,,,,,,,1.25238,5.97279,9.92949,,,,7,openfootball (calendrier)
