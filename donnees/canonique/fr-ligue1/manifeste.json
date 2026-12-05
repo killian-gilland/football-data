@@ -1,9 +1,9 @@
 {
   "competition": "fr-ligue1",
-  "valide_le": "2026-12-05T14:00:47+00:00",
-  "empreinte": "9e99e15ec55b5a34",
+  "valide_le": "2026-12-05T21:16:23+00:00",
+  "empreinte": "6843ec63916cb087",
   "matchs": 12153,
-  "matchs_joues": 11956,
+  "matchs_joues": 11957,
   "rapport_qualite": {
     "valide": true,
     "controles": [
@@ -1133,15 +1133,15 @@
       },
       {
         "saison": "2026-27",
-        "matchs": 109,
+        "matchs": 110,
         "mi_temps": 1.0,
-        "tirs": 0.991,
-        "tirs_cadres": 0.991,
-        "corners": 0.991,
-        "fautes": 0.991,
-        "cartons": 0.991,
-        "cotes": 0.991,
-        "cotes_cloture": 0.991
+        "tirs": 0.982,
+        "tirs_cadres": 0.982,
+        "corners": 0.982,
+        "fautes": 0.982,
+        "cartons": 0.982,
+        "cotes": 0.982,
+        "cotes_cloture": 0.982
       }
     ]
   }
