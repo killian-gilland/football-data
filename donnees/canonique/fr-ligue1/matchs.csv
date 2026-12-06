@@ -11961,8 +11961,8 @@ match_id,competition,saison,journee,date,heure,dom,ext,statut,buts_dom,buts_ext,
 2627-paris-fc-le-mans,fr-ligue1,2026-27,13,2026-12-05,20:45,paris-fc,le-mans,joue,0,0,0,0,,,,,,,,,,,,,,,,,,,,football-data.org
 2627-strasbourg-lorient,fr-ligue1,2026-27,13,2026-12-05,20:45,strasbourg,lorient,joue,0,2,0,0,,,,,,,,,,,,,,,,,,,,football-data.org
 2627-marseille-nice,fr-ligue1,2026-27,13,2026-12-06,20:45,marseille,nice,a_venir,,,,,,,,,,,,,,,,,1.96614,3.74487,3.45158,,,,7,openfootball (calendrier)
-2627-rennes-brest,fr-ligue1,2026-27,13,2026-12-06,17:15,rennes,brest,a_venir,,,,,,,,,,,,,,,,,1.99895,3.60356,3.47382,,,,7,openfootball (calendrier)
-2627-troyes-lyon,fr-ligue1,2026-27,13,2026-12-06,15:00,troyes,lyon,a_venir,,,,,,,,,,,,,,,,,3.68936,3.53825,1.94331,,,,7,openfootball (calendrier)
+2627-rennes-brest,fr-ligue1,2026-27,13,2026-12-06,17:15,rennes,brest,joue,4,3,2,1,,,,,,,,,,,,,,,,,,,,football-data.org
+2627-troyes-lyon,fr-ligue1,2026-27,13,2026-12-06,15:00,troyes,lyon,joue,1,2,0,1,,,,,,,,,,,,,,,,,,,,football-data.org
 2627-auxerre-toulouse,fr-ligue1,2026-27,14,2026-12-11,20:45,auxerre,toulouse,a_venir,,,,,,,,,,,,,,,,,,,,,,,,openfootball (calendrier)
 2627-angers-strasbourg,fr-ligue1,2026-27,14,2026-12-12,20:45,angers,strasbourg,a_venir,,,,,,,,,,,,,,,,,,,,,,,,openfootball (calendrier)
 2627-brest-troyes,fr-ligue1,2026-27,14,2026-12-12,20:45,brest,troyes,a_venir,,,,,,,,,,,,,,,,,,,,,,,,openfootball (calendrier)
