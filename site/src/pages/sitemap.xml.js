@@ -9,6 +9,7 @@ export function GET({ site }) {
     urls.push(`/${s}/`, `/${s}/matchs/`, `/${s}/equipes/`, `/${s}/historique/`, `/${s}/comparateur/`, `/${s}/predictions/`, `/${s}/forces/`);
     if (ctx.lire("cotes.json")) urls.push(`/${s}/cotes/`);
     if (ctx.lire("joueurs.json")) urls.push(`/${s}/joueurs/`);
+    if (ctx.meta.occasions_disponibles) urls.push(`/${s}/occasions/`);
     for (const id of Object.keys(meta.equipes)) if (lire(meta.competition.id, `equipes/${id}.json`)) urls.push(`/${s}/equipes/${id}/`);
     for (const m of ctx.matchs) urls.push(`/${s}/matchs/${m.id}/`);
     // Saisons terminées : toutes leurs pages
@@ -17,6 +18,7 @@ export function GET({ site }) {
       urls.push(`/${s}/${sa}/`, `/${s}/${sa}/matchs/`, `/${s}/${sa}/equipes/`, `/${s}/${sa}/forces/`, `/${s}/${sa}/comparateur/`);
       if (c.meta.cotes_disponibles) urls.push(`/${s}/${sa}/cotes/`);
       if (c.lire("joueurs.json")) urls.push(`/${s}/${sa}/joueurs/`);
+      if (c.meta.occasions_disponibles) urls.push(`/${s}/${sa}/occasions/`);
       for (const id of c.meta.equipes_saison) urls.push(`/${s}/${sa}/equipes/${id}/`);
       for (const m of c.matchs) urls.push(`/${s}/${sa}/matchs/${m.id}/`);
     }

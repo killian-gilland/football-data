@@ -20,6 +20,7 @@ from . import backtest as bt
 from . import cotes as cotes_mod
 from . import historique as hist
 from . import joueurs as joueurs_mod
+from . import occasions as occ_mod
 from . import predictions as journal_mod
 from . import simulation as sim_mod
 from .classement import classement, evolution_par_journee, vue_equipes
@@ -338,6 +339,8 @@ def construire(comp: Competition, matchs: pd.DataFrame, rapport: dict, alertes: 
                 "attendu": attendu[e],
                 "matchs": [m["id"] for m in liste_matchs if e in (m["dom"], m["ext"])],
             }
+            if modele_io is not None:
+                d["saison_courante"]["occasions"] = occ_mod.par_match(vc, modele_io)
             if modele_io is not None and len(vc.dropna(subset=["tirs"])):
                 x = vc.dropna(subset=["tirs", "cadres", "tirs_contre", "cadres_contre"])
                 d["saison_courante"]["io"] = {
@@ -409,6 +412,9 @@ def construire(comp: Competition, matchs: pd.DataFrame, rapport: dict, alertes: 
                        "dixon_coles_courant": {"domicile": modele_dc.gamma, "rho": modele_dc.rho, "mu": modele_dc.mu}},
     }
 
+    # ---------- Occasions (indice d'occasions par équipe et matchs remarquables) ----------
+    occasions = occ_mod.construire(v_cur, modele_io)
+
     # ---------- Joueurs (buteurs et passeurs) ----------
     joueurs = joueurs_mod.construire(contenus_joueurs or {}, ref, s, joueurs_mod.charger_corrections(comp.id))
     if joueurs is not None and est_archive:
@@ -428,6 +434,7 @@ def construire(comp: Competition, matchs: pd.DataFrame, rapport: dict, alertes: 
         "modele_principal": principal, "joueurs_disponibles": joueurs is not None,
         "archive": est_archive, "cotes_disponibles": cotes is not None,
         "stats_disponibles": bool(cur["tirs_dom"].notna().any()),
+        "occasions_disponibles": occasions is not None,
         "journees_reconstituees": bool(archive and archive.get("journees_reconstituees")),
         "qualite": {**rapport, "alertes_ingestion": alertes},
     }
@@ -449,6 +456,8 @@ def construire(comp: Competition, matchs: pd.DataFrame, rapport: dict, alertes: 
         fichiers["cotes.json"] = cotes
     if joueurs is not None:
         fichiers["joueurs.json"] = joueurs
+    if occasions is not None:
+        fichiers["occasions.json"] = occasions
     partage = {"principal": principal, "sigma": bt_sim["sigma_retenu"], "modele_io": modele_io}
     return Sortie(fichiers={k: propre(v) for k, v in fichiers.items()}, previsions=previsions, partage=partage)
 

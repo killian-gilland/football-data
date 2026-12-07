@@ -28,6 +28,9 @@ const rangParSaison = Object.fromEntries(evo.map((x) => [x.saison, x]));
 const maxEquipes = Math.max(...evo.map((x) => x.equipes), 20);
 const zones = meta.zones;
 const series = sc?.series;
+// Buts et occasions match par match (saisons dont les tirs sont connus), pour les courbes cumulées
+const occ = sc?.occasions ?? [];
+const cumul = (xs, cle) => xs.reduce((acc, x) => [...acc, (acc.at(-1) ?? 0) + x[cle]], []);
 // Comparaison avec tout le championnat (statistiques compactes de chaque équipe)
 const ligue = (ctx.lire("comparateur.json") ?? []).map((x) => ({ ...x, court: ctx.court(x.equipe) }));
 const ligueDe = (acces) => ligue.map((x) => ({ equipe: x.equipe, court: x.court, v: acces(x) ?? null }));
@@ -267,6 +270,31 @@ const description = archive
               })}
             </tbody>
           </table></div>
+        </section>
+      )}
+
+      {occ.length > 1 && (
+        <section>
+          <h2>Buts et occasions {archive ? "sur la saison" : "cette saison"}</h2>
+          <p class="discret">
+            Cumul match après match. {c} a marqué <b>{cumul(occ, "bp").at(-1)}</b> buts pour <b>{fmt.num(cumul(occ, "io_pour").at(-1), 1)}</b> occasions
+            et encaissé <b>{cumul(occ, "bc").at(-1)}</b> buts pour <b>{fmt.num(cumul(occ, "io_contre").at(-1), 1)}</b> occasions concédées.
+            {ctx.meta.occasions_disponibles && <> <a href={`${ctx.prefixe}/occasions/`}>Toutes les équipes →</a></>}
+          </p>
+          <div class="grille-2">
+            {[["Attaque", "bp", "io_pour", "Buts marqués", "Occasions créées"], ["Défense", "bc", "io_contre", "Buts encaissés", "Occasions concédées"]].map(([titre, cb, ci, nb, ni]) => (
+              <div>
+                <h3>{titre}</h3>
+                <GraphLignes titre={`${titre} de ${c} : buts et occasions cumulés`} hauteur={180} formatY={(v) => fmt.num(v, 0)}
+                  etiquettesX={occ.map((x, i) => (x.journee ? `J${x.journee}` : `${i + 1}`))}
+                  series={[
+                    { nom: nb, etiquette: "Buts", couleur: "var(--serie-1)", points: cumul(occ, cb).map((y, i) => ({ i, y, tip: `${nb} après ${i + 1} match${i ? "s" : ""} : ${y}` })) },
+                    { nom: ni, etiquette: "Occasions", couleur: "var(--serie-2)", points: cumul(occ, ci).map((y, i) => ({ i, y, tip: `${ni} après ${i + 1} match${i ? "s" : ""} : ${fmt.num(y, 1)}` })) },
+                  ]} />
+              </div>
+            ))}
+          </div>
+          <p class="tres-discret">Occasions : buts « mérités » d'après les tirs cadrés et non cadrés, pas un xG.</p>
         </section>
       )}
 

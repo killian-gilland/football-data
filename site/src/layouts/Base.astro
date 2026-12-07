@@ -18,9 +18,9 @@ const archive = !!ctx?.archive;
 const metaS = ctx?.meta ?? comp;
 const p = ctx?.prefixe ?? `/${s}`;
 // Sélecteur de saison : la même page sur une autre saison quand elle existe, sinon l'accueil de la saison.
-const SUFFIXES = { classement: "", matchs: "matchs/", equipes: "equipes/", joueurs: "joueurs/", forces: "forces/", comparateur: "comparateur/", cotes: "cotes/" };
+const SUFFIXES = { classement: "", matchs: "matchs/", equipes: "equipes/", joueurs: "joueurs/", forces: "forces/", occasions: "occasions/", comparateur: "comparateur/", cotes: "cotes/" };
 const metaDe = (x) => (x === comp?.saison ? comp : lire(comp.competition.id, `saisons/${x}/meta.json`));
-const disponible = (x, page) => (page === "joueurs" ? !!metaDe(x)?.joueurs_disponibles : page === "cotes" ? metaDe(x)?.cotes_disponibles !== false : true);
+const disponible = (x, page) => (page === "joueurs" ? !!metaDe(x)?.joueurs_disponibles : page === "occasions" ? !!metaDe(x)?.occasions_disponibles : page === "cotes" ? metaDe(x)?.cotes_disponibles !== false : true);
 const choixSaisons = comp
   ? [comp.saison, ...[...(comp.saisons_archives ?? [])].reverse()].map((x) => {
       const base = x === comp.saison ? `/${s}/` : `/${s}/${x}/`;
@@ -39,6 +39,7 @@ const liens = s
       ["equipes", `${p}/equipes/`, "Équipes"],
       ...(metaS?.joueurs_disponibles ? [["joueurs", `${p}/joueurs/`, "Joueurs"]] : []),
       ["forces", `${p}/forces/`, "Puissance"],
+      ...(metaS?.occasions_disponibles ? [["occasions", `${p}/occasions/`, "Occasions"]] : []),
       ["historique", `/${s}/historique/`, "Historique"],
       ["comparateur", `${p}/comparateur/`, "Comparateur"],
       ...(metaS?.cotes_disponibles !== false ? [["cotes", `${p}/cotes/`, "Cotes"]] : []),

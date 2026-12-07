@@ -1,0 +1,163 @@
+---
+import Base from "../layouts/Base.astro";
+import BarresDivergentes from "../components/BarresDivergentes.astro";
+import Club from "../components/Club.astro";
+import { fmt } from "../lib/donnees.js";
+
+const { ctx } = Astro.props;
+const { meta } = ctx;
+const o = ctx.lire("occasions.json");
+const eqs = o.equipes;
+const ch = o.championnat;
+const max = (cle) => [...eqs].sort((a, b) => b[cle] - a[cle])[0];
+const min = (cle) => [...eqs].sort((a, b) => a[cle] - b[cle])[0];
+const attaque = max("io_pour_pm"), defense = min("io_contre_pm"), finition = max("finition"), rempart = max("buts_evites");
+const parMatch = (x) => (x.journee ? `J${x.journee}` : fmt.date(x.date));
+const ligneMatch = (x) => {
+  const dom = x.lieu === "domicile";
+  const [a, b] = x.score.split("-");
+  return { texte: dom ? `${ctx.court(x.equipe)} ${a}-${b} ${ctx.court(x.adversaire)}` : `${ctx.court(x.adversaire)} ${b}-${a} ${ctx.court(x.equipe)}`,
+           occ: dom ? `${fmt.num(x.io_pour, 2)} – ${fmt.num(x.io_contre, 2)}` : `${fmt.num(x.io_contre, 2)} – ${fmt.num(x.io_pour, 2)}` };
+};
+const avecMt = eqs.filter((e) => e.mi_temps);
+---
+<Base ctx={ctx}
+  titre={`Occasions ${meta.competition.nom} ${meta.saison} : qui crée, qui concède, qui convertit`}
+  description={`Occasions créées et concédées par chaque équipe de ${meta.competition.nom} ${meta.saison}, efficacité devant le but, buts évités et matchs les plus heureux, d'après les tirs de chaque match.`}
+  slug={ctx.slug}
+  actif="occasions"
+>
+  <Fragment slot="tete">
+    <div style="display:grid;gap:6px">
+      <span class="sur-titre">{meta.competition.nom} · {meta.saison}</span>
+      <h1>Occasions</h1>
+      <p>Les buts disent ce qui s'est passé ; les occasions disent ce que chaque équipe s'est créé et a laissé à l'adversaire.</p>
+    </div>
+    <div class="affichage">
+      <div><span class="etiquette">Crée le plus</span><a class="valeur" href={ctx.lienEquipe(attaque.equipe)}>{ctx.court(attaque.equipe)}</a><span class="detail">{fmt.num(attaque.io_pour_pm, 2)} occasions par match</span></div>
+      <div><span class="etiquette">Concède le moins</span><a class="valeur" href={ctx.lienEquipe(defense.equipe)}>{ctx.court(defense.equipe)}</a><span class="detail">{fmt.num(defense.io_contre_pm, 2)} occasions concédées par match</span></div>
+      <div><span class="etiquette">Meilleure finition</span><a class="valeur" href={ctx.lienEquipe(finition.equipe)}>{ctx.court(finition.equipe)}</a><span class="detail">{fmt.signe(finition.finition)} buts par rapport à ses occasions</span></div>
+      <div><span class="etiquette">Défense la plus efficace</span><a class="valeur" href={ctx.lienEquipe(rempart.equipe)}>{ctx.court(rempart.equipe)}</a><span class="detail">{fmt.signe(rempart.buts_evites)} buts évités</span></div>
+    </div>
+  </Fragment>
+
+  <p class="discret">
+    Une <b>occasion</b> se compte en buts « mérités » d'après les tirs : un tir cadré vaut {fmt.num(o.modele.coef_cadre, 2)} but,
+    un tir non cadré quasiment rien ({fmt.num(o.modele.coef_non_cadre, 3)} but). Ces valeurs sont ajustées sur les saisons passées. Ce n'est pas un xG :
+    nos données ouvertes ne disent ni d'où part le tir ni comment. Sur {ch.matchs} matchs cette saison :
+    {" "}{fmt.num(ch.buts_par_match, 2)} buts et {fmt.num(ch.io_par_match, 2)} occasions par match, {fmt.num(ch.tirs_par_match, 1)} tirs,
+    {" "}{fmt.pct(ch.conversion)} des tirs cadrés transformés.
+  </p>
+
+  <section class="section">
+    <h2>Occasions par équipe</h2>
+    <div class="tableau">
+      <table data-triable>
+        <thead>
+          <tr>
+            <th class="g">#</th><th class="g">Équipe</th>
+            <th data-tip="Occasions créées par match">Créées</th>
+            <th data-tip="Occasions concédées par match">Concédées</th>
+            <th data-tip="Occasions créées moins concédées, par match">Écart</th>
+            <th class="cache-mobile" data-tip="Tirs par match">Tirs</th>
+            <th class="cache-mobile" data-tip="Part des tirs cadrés">Précision</th>
+            <th class="cache-mobile" data-tip="Buts par tir cadré">Conversion</th>
+            <th data-tip="Buts marqués moins occasions créées, sur la saison">Finition</th>
+            <th data-tip="Occasions concédées moins buts encaissés, sur la saison">Buts évités</th>
+          </tr>
+        </thead>
+        <tbody>
+          {eqs.map((e, i) => (
+            <tr>
+              <td class="g rang">{i + 1}</td>
+              <td class="equipe"><a href={ctx.lienEquipe(e.equipe)}><Club id={e.equipe} ctx={ctx} /></a></td>
+              <td>{fmt.num(e.io_pour_pm, 2)}</td>
+              <td>{fmt.num(e.io_contre_pm, 2)}</td>
+              <td class={e.io_diff_pm >= 0 ? "positif" : "negatif"} data-v={e.io_diff_pm}>{fmt.signe(e.io_diff_pm, 2)}</td>
+              <td class="cache-mobile">{fmt.num(e.tirs_pm, 1)}</td>
+              <td class="cache-mobile" data-v={e.precision}>{fmt.pct(e.precision)}</td>
+              <td class="cache-mobile" data-v={e.conversion}>{fmt.pct(e.conversion)}</td>
+              <td data-v={e.finition}>{fmt.signe(e.finition)}</td>
+              <td data-v={e.buts_evites}>{fmt.signe(e.buts_evites)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p class="tres-discret">Classé par écart d'occasions par match. Cliquez sur un en-tête de colonne pour trier.</p>
+  </section>
+
+  <div class="grille-2">
+    <section>
+      <h2>Finition</h2>
+      <p class="discret">Buts marqués moins occasions créées. Au-dessus de zéro, l'équipe marque plus que ses tirs ne le laissaient attendre.</p>
+      <BarresDivergentes gauche="Gâche" droite="Convertit" unite="buts" titre="Buts marqués moins occasions créées"
+        items={[...eqs].sort((a, b) => b.finition - a.finition).map((e) => ({ label: ctx.court(e.equipe), valeur: e.finition,
+          tip: `${ctx.court(e.equipe)}|${fmt.signe(e.finition)} buts|${e.bp} buts pour ${fmt.num(e.io_pour, 1)} occasions` }))} />
+    </section>
+    <section>
+      <h2>Buts évités</h2>
+      <p class="discret">Occasions concédées moins buts encaissés : gardien, défenseurs… ou maladresse des adversaires.</p>
+      <BarresDivergentes gauche="Encaisse plus" droite="Encaisse moins" unite="buts" titre="Occasions concédées moins buts encaissés"
+        items={[...eqs].sort((a, b) => b.buts_evites - a.buts_evites).map((e) => ({ label: ctx.court(e.equipe), valeur: e.buts_evites,
+          tip: `${ctx.court(e.equipe)}|${fmt.signe(e.buts_evites)} buts|${e.bc} buts encaissés pour ${fmt.num(e.io_contre, 1)} occasions concédées` }))} />
+    </section>
+  </div>
+  <p class="tres-discret">Sur quelques mois, ces écarts doivent beaucoup au hasard : ils ont tendance à se résorber au fil de la saison.</p>
+
+  <div class="grille-2">
+    {o.victoires_heureuses.length > 0 && (
+      <section>
+        <h2>Victoires les plus heureuses</h2>
+        <p class="discret">Victoires obtenues avec moins d'occasions que l'adversaire.</p>
+        <div class="tableau"><table>
+          <thead><tr><th class="g">J</th><th class="g">Match</th><th>Occasions</th><th class="g">Vainqueur</th></tr></thead>
+          <tbody>
+            {o.victoires_heureuses.map((x) => { const l = ligneMatch(x); return (
+              <tr><td class="g">{parMatch(x)}</td><td class="g"><a href={ctx.lienMatch(x.match_id)}>{l.texte}</a></td><td>{l.occ}</td><td class="g">{ctx.court(x.equipe)}</td></tr>
+            ); })}
+          </tbody>
+        </table></div>
+      </section>
+    )}
+    <section>
+      <h2>Dominations les plus nettes</h2>
+      <p class="discret">Plus grands écarts d'occasions sur un match, quel que soit le score.</p>
+      <div class="tableau"><table>
+        <thead><tr><th class="g">J</th><th class="g">Match</th><th>Occasions</th><th class="g">A dominé</th></tr></thead>
+        <tbody>
+          {o.dominations.map((x) => { const l = ligneMatch(x); return (
+            <tr><td class="g">{parMatch(x)}</td><td class="g"><a href={ctx.lienMatch(x.match_id)}>{l.texte}</a></td><td>{l.occ}</td><td class="g">{ctx.court(x.equipe)}</td></tr>
+          ); })}
+        </tbody>
+      </table></div>
+    </section>
+  </div>
+
+  {avecMt.length > 0 && (
+    <section class="section">
+      <h2>Buts par mi-temps</h2>
+      <p class="discret">Qui fait la différence avant la pause, qui la fait après.</p>
+      <div class="tableau">
+        <table data-triable>
+          <thead>
+            <tr><th class="g">Équipe</th><th>1re pour</th><th>1re contre</th><th>Écart 1re</th><th>2e pour</th><th>2e contre</th><th>Écart 2e</th></tr>
+          </thead>
+          <tbody>
+            {[...avecMt].sort((a, b) => (b.mi_temps.bp_2 - b.mi_temps.bc_2) - (a.mi_temps.bp_2 - a.mi_temps.bc_2)).map((e) => {
+              const m = e.mi_temps, d1 = m.bp_1 - m.bc_1, d2 = m.bp_2 - m.bc_2;
+              return (
+                <tr>
+                  <td class="equipe"><a href={ctx.lienEquipe(e.equipe)}><Club id={e.equipe} ctx={ctx} /></a></td>
+                  <td>{m.bp_1}</td><td>{m.bc_1}</td><td class={d1 > 0 ? "positif" : d1 < 0 ? "negatif" : ""} data-v={d1}>{fmt.signe(d1, 0)}</td>
+                  <td>{m.bp_2}</td><td>{m.bc_2}</td><td class={d2 > 0 ? "positif" : d2 < 0 ? "negatif" : ""} data-v={d2}>{fmt.signe(d2, 0)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  )}
+  <p class="tres-discret">Tirs, tirs cadrés et scores à la mi-temps : football-data.co.uk. <a href="/methodologie/">Méthode</a>.</p>
+</Base>

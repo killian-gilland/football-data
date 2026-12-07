@@ -117,6 +117,9 @@ const alertes = q.controles.filter((c) => !c.ok);
         Faute de xG ouvert, nous estimons les buts « mérités » à partir du seul nombre de tirs : chaque tir cadré vaut
         {" "}{fmt.num(io.coef_cadre, 3)} but et chaque tir non cadré {fmt.num(io.coef_non_cadre, 3)} but (régression de Poisson
         sur {io.saisons[0]} à {io.saisons[1]}). Ce n'est pas un xG : on ne connaît ni la position ni la nature des tirs.
+        La page <a href={`/${ctx.slug}/occasions/`}>Occasions</a> en tire, pour chaque saison depuis que les tirs sont
+        connus : occasions créées et concédées, finition (buts marqués moins occasions créées), buts évités (occasions
+        concédées moins buts encaissés) et matchs les plus heureux.
       </p>
       {io.validation && (
         <p>

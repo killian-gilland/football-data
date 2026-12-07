@@ -1,0 +1,10 @@
+---
+// Occasions d'une saison terminée (même vue que la saison en cours), pour les saisons dont les tirs sont connus.
+import Occasions from "../../../vues/Occasions.astro";
+import { cheminsSaisons, contexte } from "../../../lib/donnees.js";
+
+export function getStaticPaths() {
+  return cheminsSaisons().filter(({ params }) => contexte(params.competition, params.saison).meta.occasions_disponibles);
+}
+---
+<Occasions ctx={contexte(Astro.params.competition, Astro.params.saison)} />

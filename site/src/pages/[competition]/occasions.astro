@@ -1,0 +1,9 @@
+---
+import Occasions from "../../vues/Occasions.astro";
+import { chemins, contexte } from "../../lib/donnees.js";
+
+export function getStaticPaths() {
+  return chemins().filter(({ params }) => contexte(params.competition).meta.occasions_disponibles);
+}
+---
+<Occasions ctx={contexte(Astro.params.competition)} />

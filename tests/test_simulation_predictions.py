@@ -106,3 +106,23 @@ def test_periodes_des_modeles_du_journal():
          {"modele": "dixon_coles", "horodatage": "2026-12-01T21:00:00+00:00"}]
     assert predictions.periodes_modeles(j) == [{"modele": "ensemble", "depuis": "2026-11-24T21:00:00+00:00"},
                                                {"modele": "dixon_coles", "depuis": "2026-12-01T21:00:00+00:00"}]
+
+
+def test_occasions_finition_et_buts_evites():
+    from pipeline import occasions
+    from pipeline.classement import vue_equipes
+    from pipeline.modeles.indice_occasions import ModeleIO
+    m = faire_saison(["a", "b", "c", "d"], saison="2024-25", graine=5)
+    m[["tirs_dom", "cadres_dom", "tirs_ext", "cadres_ext"]] = [10, 4, 6, 2]
+    mod = ModeleIO(coef_cadre=0.3, coef_non_cadre=0.02, saisons_apprentissage=[])
+    o = occasions.construire(vue_equipes(m), mod)
+    io_dom, io_ext = 0.3 * 4 + 0.02 * 6, 0.3 * 2 + 0.02 * 4
+    for e in o["equipes"]:
+        assert e["io_pour"] == pytest.approx(io_dom * e["matchs"] / 2 + io_ext * e["matchs"] / 2)
+        assert e["finition"] == pytest.approx(e["bp"] - e["io_pour"])
+        assert e["buts_evites"] == pytest.approx(e["io_contre"] - e["bc"])
+    # Une « victoire heureuse » est une victoire avec moins d'occasions que l'adversaire
+    assert all(x["resultat"] == "V" and x["io_pour"] < x["io_contre"] for x in o["victoires_heureuses"])
+    assert sum(e["matchs"] for e in o["equipes"]) == 2 * o["championnat"]["matchs"]
+    # Sans modèle d'occasions (saisons sans tirs), pas de fichier
+    assert occasions.construire(vue_equipes(m), None) is None
