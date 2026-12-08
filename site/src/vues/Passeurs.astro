@@ -21,7 +21,7 @@ const officiels = passeurs.filter((j) => j.passes_officielles);
 const sansBut = officiels.filter((j) => j.buts === 0);
 const decisif = [...d.joueurs].sort((a, b) => decisifs(b) - decisifs(a) || b.buts - a.buts)[0];
 const clubJ = (j) => (j.equipe ? ctx.court(j.equipe) : j.equipe_nom);
-const NB_VISIBLES = 25;  // le reste du tableau s'affiche à la demande (même mécanique que les buteurs)
+const NB_VISIBLES = 10;  // top 10 affiché, le reste avec « Afficher plus » (voir .table-joueurs dans global.css)
 const histo = d.historique.filter((h) => h.passeurs.length);
 ---
 <Base ctx={ctx}
@@ -72,7 +72,7 @@ const histo = d.historique.filter((h) => h.passeurs.length);
       <TablePasseurs ctx={ctx} liste={passeurs} id="table-passeurs" max={maxPasses} />
       {passeurs.length > NB_VISIBLES && (
         <button class="bouton-plus" type="button" data-deplier="table-passeurs" aria-expanded="false">
-          Voir les {passeurs.length} passeurs
+          Afficher plus
         </button>
       )}
     </section>
@@ -123,7 +123,7 @@ const histo = d.historique.filter((h) => h.passeurs.length);
       b.addEventListener("click", () => {
         const ouvert = t.classList.toggle("tout");
         b.setAttribute("aria-expanded", String(ouvert));
-        b.textContent = ouvert ? "Replier le classement" : libelle;
+        b.textContent = ouvert ? "Afficher moins" : libelle;
       });
     }
   </script>

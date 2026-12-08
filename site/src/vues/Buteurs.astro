@@ -28,7 +28,7 @@ const parClub = meta.equipes_saison.map((eid) => {
   const total = siens.reduce((t, j) => t + j.buts, 0);
   return { eid, top: siens[0], part: siens[0] && total ? siens[0].buts / total : null };
 });
-const NB_VISIBLES = 25;  // le reste du classement s'affiche à la demande
+const NB_VISIBLES = 10;  // top 10 affiché, le reste avec « Afficher plus » (voir .table-joueurs dans global.css)
 const nomsTop = (liste) => liste.filter((j) => j.buts === liste[0]?.buts && j.penalties === liste[0]?.penalties);
 ---
 <Base ctx={ctx}
@@ -103,7 +103,7 @@ const nomsTop = (liste) => liste.filter((j) => j.buts === liste[0]?.buts && j.pe
       </div>
       {js.length > NB_VISIBLES && (
         <button class="bouton-plus" type="button" data-deplier="table-buteurs" aria-expanded="false">
-          Voir les {js.length} buteurs
+          Afficher plus
         </button>
       )}
     </section>
@@ -169,7 +169,7 @@ const nomsTop = (liste) => liste.filter((j) => j.buts === liste[0]?.buts && j.pe
       b.addEventListener("click", () => {
         const ouvert = t.classList.toggle("tout");
         b.setAttribute("aria-expanded", String(ouvert));
-        b.textContent = ouvert ? "Replier le classement" : libelle;
+        b.textContent = ouvert ? "Afficher moins" : libelle;
       });
     }
   </script>
