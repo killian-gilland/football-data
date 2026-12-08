@@ -163,10 +163,12 @@ def test_passeurs_wikipedia_en_retard_ignores():
     assert sortie["bilan_passeurs"]["2026-27"]["applique"] is False and sortie["source_passeurs"] is None
 
 
-def test_podium_des_passeurs_passes_pris_dans_le_classement_officiel():
-    # L'API donne 9 passes à « Autre », absent du classement officiel : il ne monte pas sur le podium historique.
+
+def test_podium_des_passeurs_un_seul_classement():
+    # Un seul classement trié par passes : un chiffre de l'API (9) passe devant le classement officiel ;
+    # à égalité de passes, le chiffre officiel passe devant.
     passee = _reponse([_buteur("Joueur B", "Paris FC", 3, 5), _buteur("Autre", "Paris FC", 3, 9),
-                       _buteur("Joueur A", "Olympique de Marseille", 9, 4)])
+                       _buteur("Egal", "Toulouse FC", 1, 7)])
     sortie = joueurs.construire({"2026-27": COURANTE, "2024-25": passee}, _ref(), "2026-27",
                                 passeurs={"2024-25": WIKITEXTE})
-    assert [j["nom"] for j in sortie["historique"][0]["passeurs"]] == ["Joueur B", "Cristian Cásseres Jr.", "Joueur A"]
+    assert [j["nom"] for j in sortie["historique"][0]["passeurs"]] == ["Autre", "Joueur B", "Egal"]

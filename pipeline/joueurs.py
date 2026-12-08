@@ -282,10 +282,7 @@ def construire(contenus: dict[str, bytes], ref, saison_courante: str,
         inconnus += inc
         if not js:
             continue
-        # Saison terminée : si le classement officiel est disponible, le podium des passeurs n'en sort pas (un
-        # chiffre de l'API au-dessus du 10e officiel contredit ce classement, ex. 2025-26 Greenwood 8 chez l'API).
-        officiels = [j for j in js if j.get("passes_officielles")]
-        tri_passes = sorted(officiels or js, key=ordre_passeurs)
+        tri_passes = sorted(js, key=ordre_passeurs)
         historique.append({"saison": s, "buteurs": [j for j in js if j["buts"] > 0][:TOP_HISTORIQUE],
                            "passeurs": [j for j in tri_passes[:3] if j["passes"] > 0],
                            "source_passeurs": _source(bilans.get(s))})

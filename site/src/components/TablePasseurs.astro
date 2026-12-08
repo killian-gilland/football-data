@@ -1,15 +1,18 @@
 ---
-// Tableau de passeurs (page Joueurs > Passeurs). `rangs` : afficher la colonne de rang (classement officiel).
+// Tableau des passeurs (page Joueurs > Passeurs), déjà trié. Rang partagé à égalité de passes, sauf quand le
+// classement officiel départage (rang_passeur) ; ✓ sur les chiffres officiels.
 import Club from "./Club.astro";
 
-const { ctx, liste, id, rangs = false, max } = Astro.props;
+const { ctx, liste, id, max } = Astro.props;
+const devant = (x, j) => x.passes > j.passes || (x.passes === j.passes && (x.rang_passeur ?? 999) < (j.rang_passeur ?? 999));
+const rangs = liste.map((j) => 1 + liste.filter((x) => devant(x, j)).length);
 const clubJ = (j) => (j.equipe ? ctx.court(j.equipe) : j.equipe_nom);
 ---
 <div class="tableau">
   <table data-triable class="table-joueurs" id={id}>
     <thead>
       <tr>
-        {rangs && <th class="g">#</th>}
+        <th class="g">#</th>
         <th class="g">Joueur</th><th class="g cache-mobile">Club</th>
         <th class="g sans-tri cache-mobile" style="min-width:110px"></th>
         <th data-tip="Passes décisives">Passes</th>
@@ -20,9 +23,9 @@ const clubJ = (j) => (j.equipe ? ctx.court(j.equipe) : j.equipe_nom);
     <tbody>
       {liste.map((j, i) => (
         <tr>
-          {rangs && <td class="g rang" data-v={i + 1}>{i + 1}</td>}
+          <td class="g rang" data-v={rangs[i]}>{i > 0 && rangs[i] === rangs[i - 1] ? "" : rangs[i]}</td>
           <td class="g joueur">
-            <span class="j-nom">{j.nom}</span>
+            <span class="j-nom">{j.nom}{j.passes_officielles && <span class="tres-discret" data-tip="Classement officiel|Chiffre de la LFP, repris de Wikipédia"> ✓</span>}</span>
             <span class="j-club-mobile">{clubJ(j)}</span>
           </td>
           <td class="equipe cache-mobile">{j.equipe ? <a href={ctx.lienEquipe(j.equipe)}><Club id={j.equipe} ctx={ctx} /></a> : j.equipe_nom}</td>

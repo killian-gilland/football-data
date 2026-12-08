@@ -11,15 +11,13 @@ const { meta } = ctx;
 const d = ctx.lire("joueurs.json");
 const src = d.source_passeurs;
 const decisifs = (j) => j.buts + j.passes;
-// Deux classements séparés, pour ne jamais mélanger deux décomptes dans un même rang :
-// 1. le classement officiel (top 10 LFP repris de Wikipédia), dans son ordre (qui applique le départage LFP) ;
-// 2. les autres passeurs selon football-data.org (décompte qui peut différer de celui de la LFP).
-// Sans classement officiel disponible, un seul tableau (football-data.org).
-const avecPasses = d.joueurs.filter((j) => j.passes > 0);
-const officiels = avecPasses.filter((j) => j.passes_officielles).sort((a, b) => a.rang_passeur - b.rang_passeur);
-const autres = avecPasses.filter((j) => !j.passes_officielles).sort((a, b) => b.passes - a.passes || b.buts - a.buts);
-const maxPasses = Math.max(1, ...avecPasses.map((j) => j.passes));
-const premier = officiels[0] ?? autres[0];
+// Un seul classement trié par passes. À égalité, les chiffres officiels passent devant, dans l'ordre LFP ;
+// ✓ marque les chiffres du classement officiel (le reste : décompte de football-data.org).
+const passeurs = d.joueurs.filter((j) => j.passes > 0)
+  .sort((a, b) => b.passes - a.passes || (a.rang_passeur ?? 999) - (b.rang_passeur ?? 999) || b.buts - a.buts);
+const maxPasses = Math.max(1, ...passeurs.map((j) => j.passes));
+const premier = passeurs[0];
+const officiels = passeurs.filter((j) => j.passes_officielles);
 const sansBut = officiels.filter((j) => j.buts === 0);
 const decisif = [...d.joueurs].sort((a, b) => decisifs(b) - decisifs(a) || b.buts - a.buts)[0];
 const clubJ = (j) => (j.equipe ? ctx.court(j.equipe) : j.equipe_nom);
@@ -39,7 +37,7 @@ const histo = d.historique.filter((h) => h.passeurs.length);
       <h1>Passeurs décisifs</h1>
       <p>
         {src
-          ? `Le classement officiel de la LFP repris par Wikipédia (${officiels.length} passeurs${sansBut.length ? `, dont ${sansBut.length} qui n'${sansBut.length > 1 ? "ont" : "a"} pas marqué` : ""}), puis les autres passeurs.`
+          ? `Les chiffres du classement officiel de la LFP (${officiels.length} passeurs${sansBut.length ? `, dont ${sansBut.length} qui n'${sansBut.length > 1 ? "ont" : "a"} pas marqué` : ""}), complétés par football-data.org pour les autres.`
           : "Parmi les joueurs qui ont aussi marqué : notre source ne liste pas ceux qui ont fait des passes sans marquer."}
       </p>
     </div>
@@ -60,31 +58,21 @@ const histo = d.historique.filter((h) => h.passeurs.length);
     )}
   </Fragment>
 
-  {officiels.length > 0 && (
+  {passeurs.length > 0 && (
     <section class="section">
       <header>
-        <h2>Classement officiel</h2>
-        <p class="discret">Haut du classement des passeurs de la LFP, tel que recopié dans <a href={src?.url} target="_blank" rel="noopener">Wikipédia</a>, dans l'ordre officiel (à égalité, la LFP départage par les passes dans le jeu, puis le nombre de matchs avec une passe, puis le moins de minutes jouées).</p>
-      </header>
-      <TablePasseurs ctx={ctx} liste={officiels} id="table-officiel" rangs max={maxPasses} />
-    </section>
-  )}
-
-  {autres.length > 0 && (
-    <section class="section">
-      <header>
-        <h2>{officiels.length ? "Autres passeurs" : "Classement des passeurs"}</h2>
+        <h2>Classement des passeurs</h2>
         <p class="discret">
           {officiels.length
-            ? "Décompte de football-data.org, qui ne compte pas toujours les passes comme la LFP : un joueur peut y avoir plus de passes que le 10e officiel. Seuls les joueurs qui ont marqué y figurent."
-            : "Parmi les joueurs qui ont aussi marqué : notre source ne liste pas ceux qui ont fait des passes sans marquer."}
-          {" "}Cliquez sur un en-tête de colonne pour trier.
+            ? <>✓ : chiffre du classement officiel de la LFP, tel que recopié dans <a href={src?.url} target="_blank" rel="noopener">Wikipédia</a>. Sans ✓ : décompte de football-data.org, qui ne compte pas toujours les passes comme la LFP. </>
+            : "Parmi les joueurs qui ont aussi marqué : notre source ne liste pas ceux qui ont fait des passes sans marquer. "}
+          Cliquez sur un en-tête de colonne pour trier.
         </p>
       </header>
-      <TablePasseurs ctx={ctx} liste={autres} id="table-passeurs" rangs={!officiels.length} max={maxPasses} />
-      {autres.length > NB_VISIBLES && (
+      <TablePasseurs ctx={ctx} liste={passeurs} id="table-passeurs" max={maxPasses} />
+      {passeurs.length > NB_VISIBLES && (
         <button class="bouton-plus" type="button" data-deplier="table-passeurs" aria-expanded="false">
-          Voir les {autres.length} passeurs
+          Voir les {passeurs.length} passeurs
         </button>
       )}
     </section>
