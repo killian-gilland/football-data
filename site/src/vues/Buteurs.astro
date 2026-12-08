@@ -162,15 +162,6 @@ const nomsTop = (liste) => liste.filter((j) => j.buts === liste[0]?.buts && j.pe
     Source : football-data.org, mise à jour avec le reste du site. * Chiffre corrigé à la main d'après le décompte officiel de la LFP, quand notre source en diffère.
   </p>
   <script>
-    // Bouton « Voir les N buteurs » : déplie / replie le classement complet (le tri reste actif).
-    for (const b of document.querySelectorAll("[data-deplier]")) {
-      const t = document.getElementById(b.dataset.deplier);
-      const libelle = b.textContent.trim();
-      b.addEventListener("click", () => {
-        const ouvert = t.classList.toggle("tout");
-        b.setAttribute("aria-expanded", String(ouvert));
-        b.textContent = ouvert ? "Afficher moins" : libelle;
-      });
-    }
+    import "../scripts/deplier.js";
   </script>
 </Base>

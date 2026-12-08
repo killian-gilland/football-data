@@ -116,15 +116,6 @@ const histo = d.historique.filter((h) => h.passeurs.length);
       : <>Source : football-data.org, mise à jour avec le reste du site.</>}
   </p>
   <script>
-    // Bouton « Voir les N passeurs » : déplie / replie le classement complet (le tri reste actif).
-    for (const b of document.querySelectorAll("[data-deplier]")) {
-      const t = document.getElementById(b.dataset.deplier);
-      const libelle = b.textContent.trim();
-      b.addEventListener("click", () => {
-        const ouvert = t.classList.toggle("tout");
-        b.setAttribute("aria-expanded", String(ouvert));
-        b.textContent = ouvert ? "Afficher moins" : libelle;
-      });
-    }
+    import "../scripts/deplier.js";
   </script>
 </Base>
