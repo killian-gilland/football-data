@@ -6,8 +6,7 @@ export function GET({ site }) {
   for (const meta of competitions()) {
     const ctx = contexte(meta.competition.slug);
     const s = ctx.slug;
-    urls.push(`/${s}/`, `/${s}/matchs/`, `/${s}/equipes/`, `/${s}/historique/`, `/${s}/comparateur/`, `/${s}/predictions/`, `/${s}/forces/`);
-    if (ctx.lire("cotes.json")) urls.push(`/${s}/cotes/`);
+    urls.push(`/${s}/`, `/${s}/matchs/`, `/${s}/equipes/`, `/${s}/historique/`, `/${s}/comparateur/`, `/${s}/predictions/`);
     if (ctx.lire("joueurs.json")) urls.push(`/${s}/joueurs/buteurs/`, `/${s}/joueurs/passeurs/`);
     if (ctx.meta.occasions_disponibles) urls.push(`/${s}/occasions/`);
     for (const id of Object.keys(meta.equipes)) if (lire(meta.competition.id, `equipes/${id}.json`)) urls.push(`/${s}/equipes/${id}/`);
@@ -15,8 +14,7 @@ export function GET({ site }) {
     // Saisons terminées : toutes leurs pages
     for (const sa of meta.saisons_archives ?? []) {
       const c = contexte(s, sa);
-      urls.push(`/${s}/${sa}/`, `/${s}/${sa}/matchs/`, `/${s}/${sa}/equipes/`, `/${s}/${sa}/forces/`, `/${s}/${sa}/comparateur/`);
-      if (c.meta.cotes_disponibles) urls.push(`/${s}/${sa}/cotes/`);
+      urls.push(`/${s}/${sa}/`, `/${s}/${sa}/matchs/`, `/${s}/${sa}/equipes/`, `/${s}/${sa}/comparateur/`);
       if (c.lire("joueurs.json")) urls.push(`/${s}/${sa}/joueurs/buteurs/`, `/${s}/${sa}/joueurs/passeurs/`);
       if (c.meta.occasions_disponibles) urls.push(`/${s}/${sa}/occasions/`);
       for (const id of c.meta.equipes_saison) urls.push(`/${s}/${sa}/equipes/${id}/`);

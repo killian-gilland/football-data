@@ -39,12 +39,3 @@ def equipes_vs_marche(matchs_saison: pd.DataFrame, bareme: dict) -> list[dict]:
                        "points_attendus_marche": float(attendus), "ecart": float(reels - attendus),
                        "favori": int(favori.sum())})
     return sorted(lignes, key=lambda r: -r["ecart"])
-
-
-def bilan_favoris(matchs: pd.DataFrame) -> list[dict]:
-    """Par saison : part des matchs gagnés par le favori du marché."""
-    j = _avec_probas(matchs)
-    fav = np.where(j["pm_dom"] >= j["pm_ext"], "dom", "ext")
-    j["favori_gagne"] = j["issue"].to_numpy() == fav
-    return [{"saison": s, "matchs": int(len(g)), "favori_gagne": float(g["favori_gagne"].mean()),
-             "nuls": float((g["issue"] == "nul").mean())} for s, g in j.groupby("saison")]

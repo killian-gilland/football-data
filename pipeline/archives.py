@@ -3,7 +3,7 @@
 Pour une saison S, on reconstitue l'état du championnat à la fin de S, en ne gardant que les matchs
 jusqu'à S (aucune donnée postérieure, sauf pour savoir qui est descendu), puis on appelle
 `export.construire` en mode archive. On obtient les mêmes fichiers que pour la saison en cours
-(classement, évolution, chances au fil des journées, matchs, équipes, puissance, comparateur, cotes,
+(classement, évolution, chances au fil des journées, matchs, équipes, occasions, comparateur,
 joueurs), écrits sous `saisons/<S>/`.
 
 Particularités :

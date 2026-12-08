@@ -1,9 +1,0 @@
----
-import Forces from "../../vues/Forces.astro";
-import { chemins, contexte } from "../../lib/donnees.js";
-
-export function getStaticPaths() {
-  return chemins();
-}
----
-<Forces ctx={contexte(Astro.params.competition)} />

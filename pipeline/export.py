@@ -153,16 +153,9 @@ def construire(comp: Competition, matchs: pd.DataFrame, rapport: dict, alertes: 
                                  sigma=bt_sim["sigma_retenu"], suivis=suivis)
     chances = sim_mod.evolution_chances(matchs, comp, s, sigma=bt_sim["sigma_retenu"],
                                         n_sims=2000 if est_archive else 4000)
-
-    # ---------- Forces : note Dixon-Coles (avec variation sur la dernière journée), attaque et défense ----------
-    # Note = écart de buts attendu par match contre une équipe moyenne, terrain neutre.
+    # Note de force au fil des journées (écart de buts attendu par match contre une équipe moyenne, terrain neutre)
     serie_note = {x["equipe"]: x["note"] for x in chances["equipes"]}
-    forces = []
-    for e in equipes_cur:
-        sn = serie_note.get(e, [])
-        forces.append({"equipe": e, **modele_dc.forces(e),
-                       "note_avant": sn[-2] if len(sn) >= 2 and len(joues_cur) else None})
-    forces.sort(key=lambda f: -f["note"])
+
     sim_par_eq = {e["equipe"]: e for e in simulation["equipes"]}
 
     # ---------- Indice d'occasions ----------
@@ -387,16 +380,6 @@ def construire(comp: Competition, matchs: pd.DataFrame, rapport: dict, alertes: 
                     "saison": hist.records_saison(classements, s)},
     }
 
-    # ---------- Cotes ----------
-    cotes = None
-    if enrichi:
-        cotes = {"surprises_saison": cotes_mod.surprises(cur, 10),
-                 "surprises_historiques": [] if est_archive else cotes_mod.surprises(matchs, 20),
-                 "equipes": cotes_mod.equipes_vs_marche(cur, bareme),
-                 "favoris_par_saison": [] if est_archive else cotes_mod.bilan_favoris(matchs)}
-        if not cur["cote_dom"].notna().any():  # saisons sans cotes (avant 2000-01)
-            cotes = None
-
     # ---------- Backtest / méthodologie ----------
     eval_cur = bt.evaluer(pred[pred["saison"] == s]) if len(pred) and (pred["saison"] == s).sum() > 20 else None
     backtest = None if est_archive else {
@@ -440,7 +423,7 @@ def construire(comp: Competition, matchs: pd.DataFrame, rapport: dict, alertes: 
         "zones": fmt.get("zones", []), "note_format": fmt.get("note"), "bareme": bareme,
         "sources": SOURCES, "equipes": equipes_meta, "equipes_saison": equipes_cur,
         "modele_principal": principal, "joueurs_disponibles": joueurs is not None,
-        "archive": est_archive, "cotes_disponibles": cotes is not None,
+        "archive": est_archive,
         "stats_disponibles": bool(cur["tirs_dom"].notna().any()),
         "occasions_disponibles": occasions is not None,
         "journees_reconstituees": bool(archive and archive.get("journees_reconstituees")),
@@ -455,13 +438,11 @@ def construire(comp: Competition, matchs: pd.DataFrame, rapport: dict, alertes: 
     fichiers = {"meta.json": meta, "classement.json": {"saison": s, "lignes": lignes, "attendu": sorted(
         attendu.values(), key=lambda a: -a["points"])}, "simulation.json": simulation, "matchs.json": liste_matchs,
         "comparateur.json": comparateur, "evolution.json": evolution_par_journee(cur, fmt),
-        "chances.json": chances, "forces.json": {"equipes": forces, "avantage_domicile_buts": float(np.exp(modele_dc.gamma))},
+        "chances.json": chances,
         **fichiers_equipes}
     if not est_archive:
         fichiers.update({"accueil.json": accueil, "historique.json": historique, "backtest.json": backtest,
                          "predictions.json": journal_mod.evaluer(journal, matchs)})
-    if cotes is not None:
-        fichiers["cotes.json"] = cotes
     if joueurs is not None:
         fichiers["joueurs.json"] = joueurs
     if occasions is not None:

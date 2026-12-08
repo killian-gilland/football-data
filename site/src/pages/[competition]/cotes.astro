@@ -1,9 +1,0 @@
----
-import Cotes from "../../vues/Cotes.astro";
-import { chemins, contexte } from "../../lib/donnees.js";
-
-export function getStaticPaths() {
-  return chemins();
-}
----
-<Cotes ctx={contexte(Astro.params.competition)} />
