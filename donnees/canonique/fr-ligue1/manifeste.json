@@ -1,7 +1,7 @@
 {
   "competition": "fr-ligue1",
-  "valide_le": "2026-12-07T21:29:09+00:00",
-  "empreinte": "c48004332541eeb0",
+  "valide_le": "2026-12-08T02:57:20+00:00",
+  "empreinte": "2f0fe3fc776b96ca",
   "matchs": 12153,
   "matchs_joues": 11964,
   "rapport_qualite": {
@@ -731,7 +731,7 @@
         "code": "croisement_football_data_org",
         "niveau": "alerte",
         "ok": true,
-        "detail": "0 score(s) en désaccord sur 108 comparés : "
+        "detail": "0 score(s) en désaccord sur 117 comparés : "
       }
     ],
     "disponibilite": [
@@ -1135,13 +1135,13 @@
         "saison": "2026-27",
         "matchs": 117,
         "mi_temps": 1.0,
-        "tirs": 0.923,
-        "tirs_cadres": 0.923,
-        "corners": 0.923,
-        "fautes": 0.923,
-        "cartons": 0.923,
-        "cotes": 0.923,
-        "cotes_cloture": 0.923
+        "tirs": 1.0,
+        "tirs_cadres": 1.0,
+        "corners": 1.0,
+        "fautes": 1.0,
+        "cartons": 1.0,
+        "cotes": 1.0,
+        "cotes_cloture": 1.0
       }
     ]
   }
