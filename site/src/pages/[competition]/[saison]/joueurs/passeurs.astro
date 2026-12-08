@@ -1,0 +1,10 @@
+---
+// Sous-page Joueurs d'une saison terminée (saisons couvertes par football-data.org).
+import Passeurs from "../../../../vues/Passeurs.astro";
+import { cheminsSaisons, contexte } from "../../../../lib/donnees.js";
+
+export function getStaticPaths() {
+  return cheminsSaisons().filter(({ params }) => contexte(params.competition, params.saison).lire("joueurs.json"));
+}
+---
+<Passeurs ctx={contexte(Astro.params.competition, Astro.params.saison)} />

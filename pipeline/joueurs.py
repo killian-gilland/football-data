@@ -12,6 +12,11 @@ config/corrections/joueurs.yaml (chaque correction cite sa source).
 Limite connue : l'API ne liste que des buteurs. Un joueur qui a fait des passes décisives sans marquer
 n'y figure pas ; le classement des passeurs est donc celui des passeurs *parmi les buteurs*.
 
+Passeurs : l'API ne connaît que les buteurs, et ne compte pas toujours les passes comme la LFP. Le haut du
+classement des passeurs vient donc de Wikipédia (sources/wikipedia.py, recopie du classement officiel LFP) :
+ses chiffres remplacent ceux de l'API pour les joueurs qu'il cite, et les passeurs qui n'ont pas marqué y sont
+ajoutés (0 but). Au-delà de son top 10, les passes restent celles de l'API.
+
 Source annexe, jamais bloquante : sans jeton ou si l'API échoue, on garde les fichiers déjà téléchargés.
 La saison en cours est rafraîchie à chaque passage ; une saison terminée est téléchargée une seule fois.
 Une saison refusée par l'offre gratuite est notée pour ne pas la redemander à chaque passage.
@@ -22,10 +27,14 @@ import json
 import time
 from pathlib import Path
 
+import difflib
+import unicodedata
+
 import requests
 
 from .config import DOSSIER_CONFIG, DOSSIER_DONNEES, Competition, _lire_yaml, saison_precedente
 from .sources import footballdata_org as fdo
+from .sources import wikipedia as wp
 
 URL = "https://api.football-data.org/v4/competitions/{code}/scorers?season={annee}&limit={limite}"
 LIMITE = 300            # assez pour couvrir tous les buteurs d'une saison de Ligue 1
@@ -100,6 +109,100 @@ def mettre_a_jour(comp: Competition, hors_ligne: bool = False, racine: Path = DO
     return contenus, alertes
 
 
+def dossier_passeurs(comp: Competition, racine: Path = DOSSIER_DONNEES) -> Path:
+    return racine / "brut" / comp.id / "wikipedia" / "passeurs"
+
+
+def mettre_a_jour_passeurs(comp: Competition, saisons: list[str], hors_ligne: bool = False,
+                           racine: Path = DOSSIER_DONNEES, telecharger=wp.telecharger,
+                           ) -> tuple[dict[str, str], list[str]]:
+    """Wikitexte du classement des passeurs de chaque saison ({saison: wikitexte}). La saison en cours est
+    relue à chaque passage, une saison terminée une seule fois."""
+    cfg = comp.sources.get("wikipedia_passeurs")
+    if not cfg:
+        return {}, []
+    rep = dossier_passeurs(comp, racine)
+    alertes, contenus = [], {}
+    for s in saisons:
+        chemin = rep / f"{s}.txt"
+        if not hors_ligne and (s == comp.saison_courante or not chemin.exists()):
+            titre = wp.titre_article(cfg["titre"], s)
+            try:
+                _ecrire(chemin, telecharger(titre).encode("utf-8"))
+            except Exception as e:
+                alertes.append(f"Passeurs {s} indisponibles sur Wikipédia ({e}).")
+        if chemin.exists():
+            contenus[s] = chemin.read_text(encoding="utf-8")
+    return contenus, alertes
+
+
+def _cle_nom(nom: str) -> tuple[str, ...]:
+    """Nom comparable : sans accents ni casse, « Jr. » et ponctuation retirés."""
+    s = unicodedata.normalize("NFKD", str(nom)).encode("ascii", "ignore").decode().lower()
+    for c in "-.'’":
+        s = s.replace(c, " ")
+    return tuple(t for t in s.split() if t not in ("jr", "junior"))
+
+
+def _retrouver(joueurs: list[dict], nom: str, equipe: str | None) -> dict | None:
+    cle = _cle_nom(nom)
+    memes = [j for j in joueurs if _cle_nom(j["nom"] or "") == cle]
+    exact = [j for j in memes if j["equipe"] == equipe] or memes
+    if len(exact) == 1:
+        return exact[0]
+    # Nom d'usage (« Endrick », « Vitinha ») ou prénom différent : même club et noms inclus l'un dans l'autre
+    proches = [j for j in joueurs if j["equipe"] == equipe and equipe is not None and (
+        set(cle) <= set(_cle_nom(j["nom"] or "")) or set(_cle_nom(j["nom"] or "")) <= set(cle)
+        or _cle_nom(j["nom"] or "")[-1:] == cle[-1:])]
+    if len(proches) == 1:
+        return proches[0]
+    # Translittérations (« Golovine » / « Golovin », « Mousa Al-Tamari » / « Musa Al-Taamari ») : nom proche
+    # dans le même club, sans ambiguïté
+    if equipe is None:
+        return None
+    scores = sorted(((difflib.SequenceMatcher(None, " ".join(cle), " ".join(_cle_nom(j["nom"] or ""))).ratio(), i)
+                     for i, j in enumerate(joueurs) if j["equipe"] == equipe), reverse=True)
+    if scores and scores[0][0] >= 0.8 and (len(scores) == 1 or scores[1][0] < 0.8):
+        return joueurs[scores[0][1]]
+    return None
+
+
+def appliquer_passeurs(joueurs: list[dict], lignes: list[dict], ref) -> dict:
+    """Remplace les passes par celles du classement Wikipédia (sur place) et ajoute les passeurs sans but.
+
+    Garde-fou : la LFP et l'API ne comptent pas pareil (écarts dans les deux sens). Mais si Wikipédia donne moins
+    de passes que l'API pour au moins 3 joueurs et jamais plus, l'article est sans doute en retard sur les
+    journées jouées : on n'y touche pas."""
+    paires = []
+    for l in lignes:
+        equipe = ref.identifiant(l["club"]) or ref.identifiant(l["club_article"])
+        paires.append((l, equipe, _retrouver(joueurs, l["nom"], equipe)))
+    moins = sum(1 for l, _, j in paires if j and l["passes"] < j["passes"])
+    plus = sum(1 for l, _, j in paires if j and l["passes"] > j["passes"])
+    if moins >= 3 and plus == 0:
+        return {"applique": False, "motif": f"en retard sur l'API ({moins} joueurs avec moins de passes)",
+                "ajoutes": [], "modifies": []}
+    ajoutes, modifies = [], []
+    for rang, (l, equipe, j) in enumerate(paires, start=1):
+        if j is None:
+            j = {"id": None, "nom": l["nom"], "poste": None, "nationalite": None, "naissance": None,
+                 "equipe": equipe, "equipe_nom": l["club"], "buts": 0, "passes": 0, "penalties": 0, "matchs": None}
+            joueurs.append(j)
+            ajoutes.append(l["nom"])
+        elif j["passes"] != l["passes"]:
+            modifies.append(f"{j['nom']} {j['passes']} -> {l['passes']}")
+        j["passes"] = l["passes"]
+        j["passes_officielles"] = True
+        j["rang_passeur"] = rang  # ordre du classement officiel (départage LFP des égalités)
+    joueurs.sort(key=ordre)
+    return {"applique": True, "motif": None, "ajoutes": ajoutes, "modifies": modifies}
+
+
+def ordre_passeurs(j: dict) -> tuple:
+    """Passes ; à égalité, l'ordre du classement officiel (qui applique le départage LFP), puis les buts."""
+    return (-j["passes"], j.get("rang_passeur") or 999, -j["buts"], j["nom"] or "")
+
+
 def ordre(j: dict) -> tuple:
     """Ordre du classement des buteurs : buts, puis le moins de penalties (règle LFP), puis passes."""
     return (-j["buts"], j["penalties"], -j["passes"], j["nom"] or "")
@@ -150,23 +253,49 @@ def normaliser(contenu: bytes, ref) -> tuple[list[dict], list[str]]:
 
 
 def construire(contenus: dict[str, bytes], ref, saison_courante: str,
-               corrections: dict[str, list[dict]] | None = None) -> dict | None:
-    """Contenu de joueurs.json : saison en cours complète + meilleurs buteurs et passeurs des saisons passées."""
+               corrections: dict[str, list[dict]] | None = None, passeurs: dict[str, str] | None = None,
+               titre_passeurs: str | None = None) -> dict | None:
+    """Contenu de joueurs.json : saison en cours complète + meilleurs buteurs et passeurs des saisons passées.
+
+    `passeurs` : wikitexte du classement des passeurs Wikipédia par saison ; `titre_passeurs` : modèle du titre
+    de l'article (pour citer la source)."""
     if saison_courante not in contenus:
         return None
-    corrections = corrections or {}
-    orphelines = []
-    courants, inconnus = normaliser(contenus[saison_courante], ref)
-    orphelines += corriger(courants, corrections.get(saison_courante))
+    corrections, passeurs = corrections or {}, passeurs or {}
+    orphelines, bilans = [], {}
+
+    def preparer(s: str) -> tuple[list[dict], list[str]]:
+        js, inc = normaliser(contenus[s], ref)
+        if s in passeurs:
+            bilan = appliquer_passeurs(js, wp.lire(passeurs[s]), ref)
+            if titre_passeurs:
+                titre = wp.titre_article(titre_passeurs, s)
+                bilan.update(titre=titre, url=wp.url_article(titre))
+            bilans[s] = bilan
+        orphelines.extend(corriger(js, corrections.get(s)))
+        return js, inc
+
+    courants, inconnus = preparer(saison_courante)
     historique = []
     for s in sorted((x for x in contenus if x != saison_courante), reverse=True):
-        js, inc = normaliser(contenus[s], ref)
-        orphelines += corriger(js, corrections.get(s))
+        js, inc = preparer(s)
         inconnus += inc
         if not js:
             continue
-        passeurs = sorted(js, key=lambda j: (-j["passes"], -j["buts"]))
-        historique.append({"saison": s, "buteurs": js[:TOP_HISTORIQUE],
-                           "passeurs": [j for j in passeurs[:3] if j["passes"] > 0]})
+        # Saison terminée : si le classement officiel est disponible, le podium des passeurs n'en sort pas (un
+        # chiffre de l'API au-dessus du 10e officiel contredit ce classement, ex. 2025-26 Greenwood 8 chez l'API).
+        officiels = [j for j in js if j.get("passes_officielles")]
+        tri_passes = sorted(officiels or js, key=ordre_passeurs)
+        historique.append({"saison": s, "buteurs": [j for j in js if j["buts"] > 0][:TOP_HISTORIQUE],
+                           "passeurs": [j for j in tri_passes[:3] if j["passes"] > 0],
+                           "source_passeurs": _source(bilans.get(s))})
     return {"saison": saison_courante, "joueurs": courants, "historique": historique,
+            "source_passeurs": _source(bilans.get(saison_courante)), "bilan_passeurs": bilans,
             "equipes_non_reconnues": sorted(set(inconnus)), "corrections_sans_joueur": orphelines}
+
+
+def _source(bilan: dict | None) -> dict | None:
+    """Ce qu'il faut afficher pour citer la source des passes (None si Wikipédia n'a pas servi)."""
+    if not bilan or not bilan["applique"] or "url" not in bilan:
+        return None
+    return {"titre": bilan["titre"], "url": bilan["url"]}

@@ -45,7 +45,7 @@ equipes:
   paris-fc: {nom: Paris FC, court: Paris FC, couleur: '#4A7FC1', couleur2: '#1B2A4E', alias: [Paris FC]}
   psg: {nom: Paris Saint-Germain, court: PSG, couleur: '#1D4FA3', couleur2: '#DA291C', alias: [Paris SG, Paris Saint-Germain FC, Paris Saint-Germain, PSG]}
   reims: {nom: Stade de Reims, court: Stade de Reims, couleur: '#E4002B', couleur2: '#E8EEF3', alias: [Reims, Stade de Reims]}
-  rennes: {nom: Stade rennais FC, court: Stade rennais, couleur: '#E13327', couleur2: '#2B2B2B', alias: [Rennes, Stade Rennais FC 1901, Stade Rennais FC]}
+  rennes: {nom: Stade rennais FC, court: Stade rennais, couleur: '#E13327', couleur2: '#2B2B2B', alias: [Rennes, Stade Rennais FC 1901, Stade Rennais FC, Stade Rennais]}
   sedan: {nom: CS Sedan Ardennes, court: CS Sedan, couleur: '#00843D', couleur2: '#D2001F', alias: [Sedan, CS Sedan Ardennes]}
   sochaux: {nom: FC Sochaux-Montbéliard, court: FC Sochaux, couleur: '#FFD200', couleur2: '#003DA5', alias: [Sochaux, FC Sochaux-Montbéliard]}
   saint-etienne: {nom: AS Saint-Étienne, court: AS Saint-Étienne, couleur: '#00A04A', couleur2: '#E8EEF3', alias: [St Etienne, AS Saint-Étienne, AS Saint-Etienne]}

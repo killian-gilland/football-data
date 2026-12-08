@@ -1,0 +1,12 @@
+---
+// Ancienne adresse /joueurs/ : renvoie vers la sous-page Buteurs.
+import Redirection from "../../../components/Redirection.astro";
+import { competitions, lire } from "../../../lib/donnees.js";
+
+export function getStaticPaths() {
+  return competitions()
+    .filter((meta) => lire(meta.competition.id, "joueurs.json"))
+    .map((meta) => ({ params: { competition: meta.competition.slug } }));
+}
+---
+<Redirection cible={`/${Astro.params.competition}/joueurs/buteurs/`} libelle="Classement des buteurs" />

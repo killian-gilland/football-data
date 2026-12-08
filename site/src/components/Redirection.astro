@@ -1,0 +1,17 @@
+---
+// Page de redirection statique (ancienne adresse conservée pour les liens et favoris existants).
+const { cible, libelle } = Astro.props;
+---
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <meta http-equiv="refresh" content={`0; url=${cible}`} />
+    <link rel="canonical" href={new URL(cible, Astro.site).href} />
+    <title>{libelle}</title>
+  </head>
+  <body>
+    <p><a href={cible}>{libelle} →</a></p>
+  </body>
+</html>

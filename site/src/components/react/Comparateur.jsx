@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart, ResponsiveContainer, Tooltip } from "recharts";
 import { num, pct, useCouleurs } from "./theme.js";
 
+const signe = (v, d) => v == null ? "—" : `${v > 0 ? "+" : v < 0 ? "−" : ""}${num(Math.abs(v), d)}`;
+
 // [clé, libellé, accès, format, plus grand = meilleur]
 const MESURES = [
   ["rang", "Classement", (x) => x.rang, (v) => `${v}e`, false],
@@ -14,14 +16,19 @@ const MESURES = [
   ["ext", "Points à l'extérieur", (x) => x.ext?.pts, (v) => num(v, 0), true],
   ["cs", "Matchs sans encaisser", (x) => x.clean_sheets, (v) => num(v, 0), true],
   ["forme", "Points sur les 5 derniers", (x) => x.forme5, (v) => num(v, 0), true],
-  ["note", "Note de force (écart de buts attendu / match)", (x) => x.note, (v) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${num(Math.abs(v), 2)}`, true],
+  ["note", "Note de force (écart de buts attendu / match)", (x) => x.note, (v) => signe(v, 2), true],
   ["iop", "Occasions créées / match", (x) => x.io?.pour_par_match, (v) => num(v, 2), true],
   ["ioc", "Occasions concédées / match", (x) => x.io?.contre_par_match, (v) => num(v, 2), false],
+  ["iod", "Différence d'occasions / match", (x) => x.occasions?.io_diff_pm, (v) => signe(v, 2), true],
+  ["finition", "Finition (buts marqués − occasions créées, saison)", (x) => x.occasions?.finition, (v) => signe(v, 1), true],
+  ["evites", "Buts évités (occasions concédées − buts encaissés, saison)", (x) => x.occasions?.buts_evites, (v) => signe(v, 1), true],
+  ["part", "Part des tirs dans ses matchs", (x) => x.occasions?.part_des_tirs, (v) => pct(v), true],
   ["tirs", "Tirs / match", (x) => x.tirs?.tirs_par_match, (v) => num(v), true],
   ["cadres", "Tirs cadrés / match", (x) => x.tirs?.cadres_par_match, (v) => num(v), true],
   ["tirsc", "Tirs concédés / match", (x) => x.tirs?.tirs_concedes_par_match, (v) => num(v), false],
   ["precision", "Précision des tirs", (x) => x.tirs?.precision, (v) => pct(v), true],
   ["conversion", "Buts par tir cadré", (x) => x.tirs?.conversion, (v) => pct(v), true],
+  ["conv_adv", "Buts encaissés par tir cadré concédé", (x) => x.occasions?.conversion_adverse, (v) => pct(v), false],
   ["corners", "Corners obtenus / match", (x) => x.corners?.pour_par_match, (v) => num(v), true],
   ["fautes", "Fautes / match", (x) => x.discipline?.fautes_par_match, (v) => num(v), false],
   ["jaunes", "Cartons jaunes", (x) => x.discipline?.jaunes, (v) => num(v, 0), false],
@@ -162,7 +169,7 @@ export default function Comparateur({ equipes }) {
           );
         })}
       </div>
-      <p className="tres-discret">En gras : la meilleure des deux valeurs. Pour les statistiques « contre » (buts encaissés, tirs concédés, cartons…), la plus petite est la meilleure.</p>
+      <p className="tres-discret">En gras : la meilleure des deux valeurs. Pour les statistiques « contre » (buts encaissés, tirs concédés, cartons…), la plus petite est la meilleure. Les occasions sont un indice calculé sur les seuls tirs (cadrés ou non), pas des xG : voir la page Occasions.</p>
     </div>
   );
 }

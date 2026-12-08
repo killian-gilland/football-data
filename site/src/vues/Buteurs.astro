@@ -1,14 +1,16 @@
 ---
-// Stats individuelles : buteurs, passeurs, meilleur buteur de chaque club, meilleurs buteurs des saisons passées.
-// Données : football-data.org (liste des buteurs). Les passeurs ne sont connus que parmi les buteurs.
+// Sous-page Joueurs > Buteurs : classement des buteurs, meilleur buteur de chaque club, buteurs des saisons passées.
+// Données : football-data.org. joueurs.json contient aussi des passeurs sans but (ajoutés depuis Wikipédia) : exclus ici.
 import Base from "../layouts/Base.astro";
 import Club from "../components/Club.astro";
+import OngletsJoueurs from "../components/OngletsJoueurs.astro";
 import { competitions, contexte, fmt, lire } from "../lib/donnees.js";
 
 const { ctx } = Astro.props;
 const { meta } = ctx;
 const d = ctx.lire("joueurs.json");
-const js = d.joueurs;
+const tous = d.joueurs;
+const js = tous.filter((j) => j.buts > 0);
 const decisifs = (j) => j.buts + j.passes;
 const parMatch = (j) => (j.matchs ? j.buts / j.matchs : null);
 // Règle LFP : à buts égaux, le moins de penalties passe devant ; rang partagé seulement si buts et penalties sont égaux.
@@ -16,9 +18,7 @@ const devant = (x, j) => x.buts > j.buts || (x.buts === j.buts && x.penalties < 
 const rangs = js.map((j) => 1 + js.filter((x) => devant(x, j)).length);
 const maxButs = Math.max(1, ...js.map((j) => j.buts));
 const buteur = js[0];
-const passeurs = js.filter((j) => j.passes > 0).sort((a, b) => b.passes - a.passes || b.buts - a.buts);
-const maxPasses = Math.max(1, ...passeurs.map((j) => j.passes));
-const decisif = [...js].sort((a, b) => decisifs(b) - decisifs(a) || b.buts - a.buts)[0];
+const decisif = [...tous].sort((a, b) => decisifs(b) - decisifs(a) || b.buts - a.buts)[0];
 const totalButs = js.reduce((t, j) => t + j.buts, 0);
 const totalPen = js.reduce((t, j) => t + j.penalties, 0);
 const clubJ = (j) => (j.equipe ? ctx.court(j.equipe) : j.equipe_nom);
@@ -32,17 +32,19 @@ const NB_VISIBLES = 25;  // le reste du classement s'affiche à la demande
 const nomsTop = (liste) => liste.filter((j) => j.buts === liste[0]?.buts && j.penalties === liste[0]?.penalties);
 ---
 <Base ctx={ctx}
-  titre={`Buteurs et passeurs ${meta.competition.nom} ${meta.saison}`}
-  description={`Classement des buteurs et passeurs décisifs de ${meta.competition.nom} ${meta.saison}, meilleur buteur de chaque club et meilleurs buteurs des saisons passées.`}
+  titre={`Buteurs ${meta.competition.nom} ${meta.saison}`}
+  description={`Classement des buteurs de ${meta.competition.nom} ${meta.saison}, meilleur buteur de chaque club et meilleurs buteurs des saisons passées.`}
   slug={ctx.slug}
   actif="joueurs"
+  sousPage="buteurs"
 >
   <Fragment slot="tete">
     <div style="display:grid;gap:6px">
       <span class="sur-titre">{meta.competition.nom} · {meta.saison}</span>
-      <h1>Buteurs et passeurs</h1>
+      <h1>Buteurs</h1>
       <p>{js.length} joueurs ont marqué cette saison, pour {totalButs} buts dont {totalPen} sur penalty.</p>
     </div>
+    <OngletsJoueurs ctx={ctx} actif="buteurs" />
     {buteur && (
       <div class="affichage">
         <div>
@@ -50,13 +52,6 @@ const nomsTop = (liste) => liste.filter((j) => j.buts === liste[0]?.buts && j.pe
           <span class="valeur" data-compteur>{buteur.buts} <small>buts</small></span>
           <span class="detail">{nomsTop(js).map((j) => `${j.nom} (${clubJ(j)})`).join(", ")}</span>
         </div>
-        {passeurs[0] && (
-          <div>
-            <span class="etiquette">Meilleur passeur</span>
-            <span class="valeur" data-compteur>{passeurs[0].passes} <small>passes</small></span>
-            <span class="detail">{passeurs[0].nom} ({clubJ(passeurs[0])})</span>
-          </div>
-        )}
         <div>
           <span class="etiquette">Le plus décisif</span>
           <span class="valeur" data-compteur>{decisifs(decisif)} <small>buts + passes</small></span>
@@ -113,25 +108,6 @@ const nomsTop = (liste) => liste.filter((j) => j.buts === liste[0]?.buts && j.pe
       )}
     </section>
 
-  <div class="grille-2">
-      {passeurs.length > 0 && (
-        <section class="section">
-          <header>
-            <h2>Passeurs décisifs</h2>
-            <p class="discret">Parmi les joueurs qui ont aussi marqué : notre source ne liste pas ceux qui ont fait des passes sans marquer.</p>
-          </header>
-          <div class="liste-barres">
-            {passeurs.slice(0, 10).map((j, i) => (
-              <div class="lb-ligne">
-                <span class="lb-nom"><b>{j.nom}</b><span class="tres-discret">{clubJ(j)}</span></span>
-                <span class="piste3"><span class="b3" style={`height:12px;width:${(j.passes / maxPasses * 100).toFixed(1)}%;--c:var(--ext);--i:${i}`} data-tip={`${j.nom}|${j.passes} passe${j.passes > 1 ? "s" : ""} décisive${j.passes > 1 ? "s" : ""}|${j.buts} but${j.buts > 1 ? "s" : ""} en plus`}></span></span>
-                <b class="lb-val">{j.passes}</b>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
       <section class="section">
         <header>
           <h2>Meilleur buteur de chaque club</h2>
@@ -152,17 +128,16 @@ const nomsTop = (liste) => liste.filter((j) => j.buts === liste[0]?.buts && j.pe
           </table>
         </div>
       </section>
-  </div>
 
   {d.historique.length > 0 && (
     <section class="section">
       <header>
         <h2>Meilleurs buteurs des saisons passées</h2>
-        <p class="discret">Les trois premiers buteurs et le meilleur passeur de chaque saison disponible chez notre source. À nombre de buts égal, le joueur qui a marqué le moins de penalties passe devant (règle de la LFP).</p>
+        <p class="discret">Les trois premiers buteurs de chaque saison disponible chez notre source. À nombre de buts égal, le joueur qui a marqué le moins de penalties passe devant (règle de la LFP).</p>
       </header>
       <div class="tableau">
         <table>
-          <thead><tr><th class="g">Saison</th><th class="g">1er</th><th class="g cache-mobile">2e</th><th class="g cache-mobile">3e</th><th class="g">Meilleur passeur</th></tr></thead>
+          <thead><tr><th class="g">Saison</th><th class="g">1er</th><th class="g cache-mobile">2e</th><th class="g cache-mobile">3e</th></tr></thead>
           <tbody>
             {d.historique.map((h) => (
               <tr>
@@ -175,7 +150,6 @@ const nomsTop = (liste) => liste.filter((j) => j.buts === liste[0]?.buts && j.pe
                     </td>
                   );
                 })}
-                <td class="g">{h.passeurs[0] && <span class="j-histo"><span>{h.passeurs[0].nom} <b>{h.passeurs[0].passes}</b></span><span class="tres-discret">{clubJ(h.passeurs[0])}</span></span>}</td>
               </tr>
             ))}
           </tbody>
@@ -184,7 +158,9 @@ const nomsTop = (liste) => liste.filter((j) => j.buts === liste[0]?.buts && j.pe
     </section>
   )}
 
-  <p class="tres-discret">Source : football-data.org, mise à jour avec le reste du site. * Chiffre corrigé à la main d'après le décompte officiel de la LFP, quand notre source en diffère.</p>
+  <p class="tres-discret">
+    Source : football-data.org, mise à jour avec le reste du site. * Chiffre corrigé à la main d'après le décompte officiel de la LFP, quand notre source en diffère.
+  </p>
   <script>
     // Bouton « Voir les N buteurs » : déplie / replie le classement complet (le tri reste actif).
     for (const b of document.querySelectorAll("[data-deplier]")) {

@@ -43,7 +43,7 @@ const resultatsSaison = (sc?.matchs ?? []).map((id) => ctx.parId[id]).filter((m)
   return { id: m.id, j: m.journee, res, tip: `${m.journee}e journée|${ctx.court(m.dom)} ${m.score[0]}-${m.score[1]} ${ctx.court(m.ext)}|${dom ? "à domicile" : "à l'extérieur"}` };
 });
 // Buteurs du club cette saison (football-data.org), s'ils sont disponibles
-const buteursClub = (ctx.lire("joueurs.json")?.joueurs ?? []).filter((j) => j.equipe === eq.id);
+const buteursClub = (ctx.lire("joueurs.json")?.joueurs ?? []).filter((j) => j.equipe === eq.id && j.buts > 0);
 const maxButsClub = Math.max(1, ...buteursClub.map((j) => j.buts));
 const libSeries = { victoires: "victoires de suite", invincibilite: "matchs sans défaite", sans_victoire: "matchs sans victoire", defaites: "défaites de suite" };
 const description = archive
@@ -227,7 +227,7 @@ const description = archive
               </div>
             ))}
           </div>
-          <a class="lien-suite" href={`${ctx.prefixe}/joueurs/`}>Tous les buteurs de {meta.competition.nom} {meta.saison} →</a>
+          <a class="lien-suite" href={`${ctx.prefixe}/joueurs/buteurs/`}>Tous les buteurs de {meta.competition.nom} {meta.saison} →</a>
         </section>
       )}
 

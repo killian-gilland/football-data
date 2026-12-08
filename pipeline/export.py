@@ -88,7 +88,7 @@ def _points_attendus_poisson(l1: np.ndarray, l2: np.ndarray, bareme: dict) -> tu
 def construire(comp: Competition, matchs: pd.DataFrame, rapport: dict, alertes: list[str],
                maintenant: datetime | None = None, journal: list[dict] | None = None,
                logos: dict[str, str] | None = None, contenus_joueurs: dict[str, bytes] | None = None,
-               archive: dict | None = None) -> Sortie:
+               archive: dict | None = None, contenus_passeurs: dict[str, str] | None = None) -> Sortie:
     """`archive` : mode « saison terminée » (voir pipeline/archives.py). Contient `pred` (rétro-prédictions
     walk-forward de la saison), `principal`, `sigma` et `modele_io`, calculés une fois pour toutes. Dans ce mode,
     on ne produit que les fichiers propres à la saison (ni journal, ni historique, ni backtest, ni accueil)."""
@@ -414,9 +414,17 @@ def construire(comp: Competition, matchs: pd.DataFrame, rapport: dict, alertes: 
 
     # ---------- Occasions (indice d'occasions par équipe et matchs remarquables) ----------
     occasions = occ_mod.construire(v_cur, modele_io)
+    # Le comparateur reprend les indicateurs de la page Occasions (mêmes matchs, mêmes définitions)
+    occ_par_eq = {o["equipe"]: o for o in occasions["equipes"]} if occasions else {}
+    for c in comparateur:
+        o = occ_par_eq.get(c["equipe"])
+        c["occasions"] = None if o is None else {
+            k: o[k] for k in ("io_diff_pm", "finition", "buts_evites", "part_des_tirs", "conversion_adverse")}
 
     # ---------- Joueurs (buteurs et passeurs) ----------
-    joueurs = joueurs_mod.construire(contenus_joueurs or {}, ref, s, joueurs_mod.charger_corrections(comp.id))
+    joueurs = joueurs_mod.construire(contenus_joueurs or {}, ref, s, joueurs_mod.charger_corrections(comp.id),
+                                     passeurs=contenus_passeurs,
+                                     titre_passeurs=(comp.sources.get("wikipedia_passeurs") or {}).get("titre"))
     if joueurs is not None and est_archive:
         joueurs["historique"] = []  # les saisons passées sont sur leurs propres pages
 

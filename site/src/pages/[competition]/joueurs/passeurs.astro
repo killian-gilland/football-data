@@ -1,6 +1,6 @@
 ---
-import Joueurs from "../../vues/Joueurs.astro";
-import { competitions, contexte, lire } from "../../lib/donnees.js";
+import Passeurs from "../../../vues/Passeurs.astro";
+import { competitions, contexte, lire } from "../../../lib/donnees.js";
 
 export function getStaticPaths() {
   return competitions()
@@ -8,4 +8,4 @@ export function getStaticPaths() {
     .map((meta) => ({ params: { competition: meta.competition.slug } }));
 }
 ---
-<Joueurs ctx={contexte(Astro.params.competition)} />
+<Passeurs ctx={contexte(Astro.params.competition)} />

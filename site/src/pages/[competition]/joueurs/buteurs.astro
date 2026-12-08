@@ -1,0 +1,11 @@
+---
+import Buteurs from "../../../vues/Buteurs.astro";
+import { competitions, contexte, lire } from "../../../lib/donnees.js";
+
+export function getStaticPaths() {
+  return competitions()
+    .filter((meta) => lire(meta.competition.id, "joueurs.json"))
+    .map((meta) => ({ params: { competition: meta.competition.slug } }));
+}
+---
+<Buteurs ctx={contexte(Astro.params.competition)} />

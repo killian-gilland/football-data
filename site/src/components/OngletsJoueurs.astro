@@ -1,0 +1,10 @@
+---
+// Onglets des sous-pages Joueurs : Buteurs | Passeurs (mêmes pastilles que le choix de journée des matchs).
+const { ctx, actif } = Astro.props;
+const onglets = [["buteurs", "Buteurs"], ["passeurs", "Passeurs"]];
+---
+<nav class="puces onglets-joueurs" aria-label="Classements des joueurs">
+  {onglets.map(([id, lib]) => (
+    <a class="puce" href={`${ctx.prefixe}/joueurs/${id}/`} aria-current={actif === id ? "true" : undefined}>{lib}</a>
+  ))}
+</nav>

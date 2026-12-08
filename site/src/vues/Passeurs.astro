@@ -1,0 +1,142 @@
+---
+// Sous-page Joueurs > Passeurs : classement des passeurs décisifs et meilleurs passeurs des saisons passées.
+// Données : football-data.org (liste des buteurs, avec leurs passes) ; les dix premiers passeurs viennent de
+// Wikipédia (recopie du classement officiel LFP), passeurs sans but compris (`passes_officielles`).
+import Base from "../layouts/Base.astro";
+import OngletsJoueurs from "../components/OngletsJoueurs.astro";
+import TablePasseurs from "../components/TablePasseurs.astro";
+
+const { ctx } = Astro.props;
+const { meta } = ctx;
+const d = ctx.lire("joueurs.json");
+const src = d.source_passeurs;
+const decisifs = (j) => j.buts + j.passes;
+// Deux classements séparés, pour ne jamais mélanger deux décomptes dans un même rang :
+// 1. le classement officiel (top 10 LFP repris de Wikipédia), dans son ordre (qui applique le départage LFP) ;
+// 2. les autres passeurs selon football-data.org (décompte qui peut différer de celui de la LFP).
+// Sans classement officiel disponible, un seul tableau (football-data.org).
+const avecPasses = d.joueurs.filter((j) => j.passes > 0);
+const officiels = avecPasses.filter((j) => j.passes_officielles).sort((a, b) => a.rang_passeur - b.rang_passeur);
+const autres = avecPasses.filter((j) => !j.passes_officielles).sort((a, b) => b.passes - a.passes || b.buts - a.buts);
+const maxPasses = Math.max(1, ...avecPasses.map((j) => j.passes));
+const premier = officiels[0] ?? autres[0];
+const sansBut = officiels.filter((j) => j.buts === 0);
+const decisif = [...d.joueurs].sort((a, b) => decisifs(b) - decisifs(a) || b.buts - a.buts)[0];
+const clubJ = (j) => (j.equipe ? ctx.court(j.equipe) : j.equipe_nom);
+const NB_VISIBLES = 25;  // le reste du tableau s'affiche à la demande (même mécanique que les buteurs)
+const histo = d.historique.filter((h) => h.passeurs.length);
+---
+<Base ctx={ctx}
+  titre={`Passeurs décisifs ${meta.competition.nom} ${meta.saison}`}
+  description={`Classement des passeurs décisifs de ${meta.competition.nom} ${meta.saison} et meilleurs passeurs des saisons passées.`}
+  slug={ctx.slug}
+  actif="joueurs"
+  sousPage="passeurs"
+>
+  <Fragment slot="tete">
+    <div style="display:grid;gap:6px">
+      <span class="sur-titre">{meta.competition.nom} · {meta.saison}</span>
+      <h1>Passeurs décisifs</h1>
+      <p>
+        {src
+          ? `Le classement officiel de la LFP repris par Wikipédia (${officiels.length} passeurs${sansBut.length ? `, dont ${sansBut.length} qui n'${sansBut.length > 1 ? "ont" : "a"} pas marqué` : ""}), puis les autres passeurs.`
+          : "Parmi les joueurs qui ont aussi marqué : notre source ne liste pas ceux qui ont fait des passes sans marquer."}
+      </p>
+    </div>
+    <OngletsJoueurs ctx={ctx} actif="passeurs" />
+    {premier && (
+      <div class="affichage">
+        <div>
+          <span class="etiquette">Meilleur passeur</span>
+          <span class="valeur" data-compteur>{premier.passes} <small>passes</small></span>
+          <span class="detail">{premier.nom} ({clubJ(premier)})</span>
+        </div>
+        <div>
+          <span class="etiquette">Le plus décisif</span>
+          <span class="valeur" data-compteur>{decisifs(decisif)} <small>buts + passes</small></span>
+          <span class="detail">{decisif.nom} ({clubJ(decisif)})</span>
+        </div>
+      </div>
+    )}
+  </Fragment>
+
+  {officiels.length > 0 && (
+    <section class="section">
+      <header>
+        <h2>Classement officiel</h2>
+        <p class="discret">Haut du classement des passeurs de la LFP, tel que recopié dans <a href={src?.url} target="_blank" rel="noopener">Wikipédia</a>, dans l'ordre officiel (à égalité, la LFP départage par les passes dans le jeu, puis le nombre de matchs avec une passe, puis le moins de minutes jouées).</p>
+      </header>
+      <TablePasseurs ctx={ctx} liste={officiels} id="table-officiel" rangs max={maxPasses} />
+    </section>
+  )}
+
+  {autres.length > 0 && (
+    <section class="section">
+      <header>
+        <h2>{officiels.length ? "Autres passeurs" : "Classement des passeurs"}</h2>
+        <p class="discret">
+          {officiels.length
+            ? "Décompte de football-data.org, qui ne compte pas toujours les passes comme la LFP : un joueur peut y avoir plus de passes que le 10e officiel. Seuls les joueurs qui ont marqué y figurent."
+            : "Parmi les joueurs qui ont aussi marqué : notre source ne liste pas ceux qui ont fait des passes sans marquer."}
+          {" "}Cliquez sur un en-tête de colonne pour trier.
+        </p>
+      </header>
+      <TablePasseurs ctx={ctx} liste={autres} id="table-passeurs" rangs={!officiels.length} max={maxPasses} />
+      {autres.length > NB_VISIBLES && (
+        <button class="bouton-plus" type="button" data-deplier="table-passeurs" aria-expanded="false">
+          Voir les {autres.length} passeurs
+        </button>
+      )}
+    </section>
+  )}
+
+  {histo.length > 0 && (
+    <section class="section">
+      <header>
+        <h2>Meilleurs passeurs des saisons passées</h2>
+        <p class="discret">Les trois premiers passeurs de chaque saison disponible chez notre source.</p>
+      </header>
+      <div class="tableau">
+        <table>
+          <thead><tr><th class="g">Saison</th><th class="g">1er</th><th class="g cache-mobile">2e</th><th class="g cache-mobile">3e</th></tr></thead>
+          <tbody>
+            {histo.map((h) => (
+              <tr>
+                <td class="g">
+                  <b>{h.saison}</b>
+                  {h.source_passeurs && <a class="tres-discret" href={h.source_passeurs.url} target="_blank" rel="noopener" data-tip={`Classement officiel LFP|repris de Wikipédia|${h.source_passeurs.titre}`}> source</a>}
+                </td>
+                {[0, 1, 2].map((k) => {
+                  const j = h.passeurs[k];
+                  return (
+                    <td class={`g ${k > 0 ? "cache-mobile" : ""}`}>
+                      {j && <span class="j-histo"><span>{j.nom} <b>{j.passes}</b></span><span class="tres-discret">{clubJ(j)}</span></span>}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  )}
+
+  <p class="tres-discret">
+    {src
+      ? <>Classement officiel : classement des passeurs de la LFP tel que recopié dans l'article « <a href={src.url} target="_blank" rel="noopener">{src.titre}</a> » de Wikipédia (licence <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr" target="_blank" rel="noopener">CC BY-SA 4.0</a>), qui peut avoir un ou deux jours de retard après une journée. Au-delà : football-data.org, dont le décompte peut différer de celui de la LFP.</>
+      : <>Source : football-data.org, mise à jour avec le reste du site.</>}
+  </p>
+  <script>
+    // Bouton « Voir les N passeurs » : déplie / replie le classement complet (le tri reste actif).
+    for (const b of document.querySelectorAll("[data-deplier]")) {
+      const t = document.getElementById(b.dataset.deplier);
+      const libelle = b.textContent.trim();
+      b.addEventListener("click", () => {
+        const ouvert = t.classList.toggle("tout");
+        b.setAttribute("aria-expanded", String(ouvert));
+        b.textContent = ouvert ? "Replier le classement" : libelle;
+      });
+    }
+  </script>
+</Base>

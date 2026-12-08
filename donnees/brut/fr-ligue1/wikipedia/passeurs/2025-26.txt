@@ -1,0 +1,101 @@
+=== Classement des passeurs ===
+{| class="wikitable" style="text-align: center; font-size:90%;line-height:15px;"
+! scope="col" |
+! scope="col" |Passeurs
+! scope="col" |Club
+! scope="col" |Passes
+|- bgcolor="gold"
+| {{1re}}
+| align="left" | {{FRA-d}} [[Adrien Thomasson]]
+| [[Racing Club de Lens|RC Lens]]
+| 10
+|- bgcolor="silver"
+| {{2e}}
+| align="left" | {{FRA-d}} [[Matthieu Udol]]
+| [[Racing Club de Lens|RC Lens]]
+| 7
+|- bgcolor="#cc9966"
+| {{3e}}
+| align="left" | {{FRA-d}} [[Ludovic Ajorque]]
+| [[Stade brestois 29]]
+| 7
+|-
+| {{4e}}
+| align="left" | {{BRA-d}} [[Endrick]]
+| [[Olympique lyonnais]]
+| 7
+|-
+| {{5e}}
+| align="left" | {{FRA-d}} [[Ousmane Dembélé]]
+| [[Paris Saint-Germain Football Club|Paris Saint-Germain]]
+| 6
+|-
+| {{6e}}
+| align="left" | {{JOR-d}}  [[Mousa Al-Tamari]]
+| [[Stade rennais Football Club|Stade rennais FC]]
+| 6
+|-
+| {{7e}}
+| align="left" | {{POR-d}} [[Vitinha (football, 13-02-2000)|Vitinha]]
+| [[Paris Saint-Germain Football Club|Paris Saint-Germain]]
+| 6
+|-
+| {{8e}}
+| align="left" | {{FRA-d}} [[Jonathan Clauss]]
+| [[Olympique Gymnaste Club de Nice|OGC Nice]]
+| 6
+|- 
+| {{9e}}
+| align="left" | {{BUR-d}} [[Arsène Kouassi]]
+| [[Football Club de Lorient|FC Lorient]]
+| 6
+|-
+| {{10e}}
+| align="left" | {{FRA-d}} [[Quentin Merlin]]
+| [[Stade rennais Football Club|Stade rennais FC]]
+| 6
+|}
+{| class="wikitable"
+|Source : [https://ligue1.com/fr/competitions/ligue1mcdonalds?tab=standings&ranking=assists Ligue1]
+|}
+
+==== Leader par journée ====
+{{Leader
+|round = 34
+|c1-name = [[Nuno Mendes (football, 2002)|Mendes]]
+|c1-color = #003970
+|c1-from = 1
+|c1-to = 1
+|c2-name = [[Ibrahim Osman|Osman]]
+|c2-color = #005BAC
+|c2-from = 2
+|c2-to = 2
+|c3-name = [[Félix Correia|Correia]]
+|c3-color = #E30613
+|c3-from = 3
+|c3-to = 6
+|c4-name = [[Adrien Thomasson|Thomasson]]
+|c4-color = #FFD700
+|c4-from = 7
+|c4-to = 11
+|c5-name = [[Vitinha (football, 13-02-2000)|Vitinha]]
+|c5-color = #003970
+|c5-from = 12
+|c5-to = 13
+|c6-name = [[Pierre-Emerick Aubameyang|Aubameyang]]
+|c6-color = #009CDC
+|c6-from = 14
+|c6-to = 16
+|c7-name = [[Adrien Thomasson|Thomasson]]
+|c7-color = #FFD700
+|c7-from = 17
+|c7-to = 17
+|c8-name = [[Vitinha (football, 13-02-2000)|Vitinha]]
+|c8-color = #003970
+|c8-from = 18
+|c8-to = 22
+|c9-name = [[Adrien Thomasson|Thomasson]]
+|c9-color = #FFD700
+|c9-from = 23
+|c9-to = 34
+}}

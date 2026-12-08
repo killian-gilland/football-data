@@ -78,7 +78,7 @@ def preparer(comp: Competition, matchs: pd.DataFrame, saison: str) -> tuple[Comp
 
 
 def empreinte(comp: Competition, matchs: pd.DataFrame, saison: str, partage: dict, logos: dict,
-              contenu_joueurs: bytes | None) -> str:
+              contenu_joueurs: bytes | None, contenu_passeurs: str | None = None) -> str:
     h = hashlib.sha256()
     h.update(f"v{VERSION}|{saison}|{partage['principal']}|{partage['sigma']}".encode())
     io = partage.get("modele_io")
@@ -92,13 +92,14 @@ def empreinte(comp: Competition, matchs: pd.DataFrame, saison: str, partage: dic
     h.update(pd.util.hash_pandas_object(jusque.astype(str), index=False).values.tobytes())
     h.update(json.dumps(logos, sort_keys=True).encode())
     h.update(contenu_joueurs or b"")
+    h.update((contenu_passeurs or "").encode("utf-8"))
     return h.hexdigest()
 
 
 def _construire_saison(args) -> tuple[str, dict]:
     """Calcul d'une saison (fonction de premier niveau pour pouvoir tourner dans un processus à part)."""
     from . import export
-    comp, matchs, saison, rapport, maintenant, partage, logos, contenu_joueurs = args
+    comp, matchs, saison, rapport, maintenant, partage, logos, contenu_joueurs, contenu_passeurs = args
     comp_s, m, reconstituees = preparer(comp, matchs, saison)
     try:
         pred = bt.walk_forward(m, [saison])
@@ -109,23 +110,25 @@ def _construire_saison(args) -> tuple[str, dict]:
     fin = m.loc[m["saison"] == saison, "date"].max()
     sortie = export.construire(comp_s, m, rapport, [], maintenant=fin.to_pydatetime(), logos=logos,
                                contenus_joueurs={saison: contenu_joueurs} if contenu_joueurs else None,
+                               contenus_passeurs={saison: contenu_passeurs} if contenu_passeurs else None,
                                archive=archive)
     return saison, sortie.fichiers
 
 
 def construire_toutes(comp: Competition, matchs: pd.DataFrame, rapport: dict, partage: dict,
                       logos: dict | None = None, contenus_joueurs: dict[str, bytes] | None = None,
-                      racine: Path = DOSSIER_DONNEES, processus: int | None = None,
+                      contenus_passeurs: dict[str, str] | None = None, racine: Path = DOSSIER_DONNEES, processus: int | None = None,
                       saisons: list[str] | None = None) -> tuple[dict[str, object], dict]:
     """Fichiers de toutes les saisons terminées, préfixés par saisons/<saison>/. Renvoie aussi un bilan."""
     logos = logos or {}
     contenus_joueurs = contenus_joueurs or {}
+    contenus_passeurs = contenus_passeurs or {}
     cache = racine / "cache" / "archives" / comp.id
     cache.mkdir(parents=True, exist_ok=True)
     saisons = saisons or [s for s in sorted(matchs["saison"].unique()) if s != comp.saison_courante]
     resultats, a_calculer, cles = {}, [], {}
     for s in saisons:
-        cle = empreinte(comp, matchs, s, partage, logos, contenus_joueurs.get(s))
+        cle = empreinte(comp, matchs, s, partage, logos, contenus_joueurs.get(s), contenus_passeurs.get(s))
         cles[s] = cle
         f = cache / f"{s}.pickle"
         if f.exists():
@@ -139,7 +142,8 @@ def construire_toutes(comp: Competition, matchs: pd.DataFrame, rapport: dict, pa
                 pass
         a_calculer.append(s)
     if a_calculer:
-        taches = [(comp, matchs, s, rapport, None, partage, logos, contenus_joueurs.get(s)) for s in a_calculer]
+        taches = [(comp, matchs, s, rapport, None, partage, logos, contenus_joueurs.get(s), contenus_passeurs.get(s))
+                  for s in a_calculer]
         n = processus if processus is not None else min(len(taches), os.cpu_count() or 1)
         if n > 1:
             with ProcessPoolExecutor(max_workers=n) as ex:

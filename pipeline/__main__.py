@@ -57,11 +57,20 @@ def executer(cid: str, hors_ligne: bool = False) -> int:
     for a in alertes_joueurs:
         print(f"[alerte] {a}")
     print(f"Buteurs : {len(contenus_joueurs)} saison(s) disponible(s)")
+    contenus_passeurs, alertes_passeurs = joueurs_mod.mettre_a_jour_passeurs(comp, sorted(contenus_joueurs), hors_ligne)
+    for a in alertes_passeurs:
+        print(f"[alerte] {a}")
     sortie = export.construire(comp, res.matchs, rapport_dict, res.alertes, maintenant, journal, logos=logos,
-                               contenus_joueurs=contenus_joueurs)
+                               contenus_joueurs=contenus_joueurs, contenus_passeurs=contenus_passeurs)
+    for s, b in ((sortie.fichiers.get("joueurs.json") or {}).get("bilan_passeurs") or {}).items():
+        if b["applique"]:
+            print(f"Passeurs {s} (Wikipédia) : {len(b['modifies'])} corrigé(s), {len(b['ajoutes'])} ajouté(s)"
+                  + (f" — ajoutés : {', '.join(b['ajoutes'])}" if b["ajoutes"] else ""))
+        else:
+            print(f"[alerte] Passeurs {s} : Wikipédia ignoré, {b['motif']}.")
     t_arch = time.time()
     fichiers_archives, bilan = archives.construire_toutes(comp, res.matchs, rapport_dict, sortie.partage,
-                                                         logos, contenus_joueurs)
+                                                         logos, contenus_joueurs, contenus_passeurs)
     sortie.fichiers.update(fichiers_archives)
     sortie.fichiers["meta.json"]["saisons_archives"] = bilan["saisons"]
     print(f"Saisons passées : {len(bilan['saisons'])} ({len(bilan['calculees'])} recalculée(s), "

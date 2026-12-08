@@ -1,0 +1,94 @@
+=== Classement des passeurs ===
+''<small>Mise à jour le 01 mai 2026</small>''
+{| class="wikitable" style="text-align: center; font-size:90%;line-height:15px;"
+! scope="col" |
+! scope="col" |Passeur
+! scope="col" |Club
+! scope="col" |Passes décisives
+|- bgcolor="gold"
+| {{1er}}
+| align="left" | {{FRA-d}} [[Rayan Cherki]]
+| [[Olympique lyonnais]]
+| 11
+|- bgcolor="silver"
+| {{2e}}
+| align="left" | {{FRA-d}} [[Gaëtan Perrin]]
+| [[Association de la jeunesse auxerroise|AJ Auxerre]]
+| 11
+|- bgcolor="#cc9966"
+| {{3e}}
+| align="left" | {{FRA-d}} [[Bradley Barcola]]
+| [[Paris Saint-Germain Football Club|Paris Saint-Germain]]
+| 11
+|-
+| {{4e}}
+| align="left" | {{FRA-d}} [[Jonathan Clauss]]
+| [[Olympique Gymnaste Club de Nice|OGC Nice]]
+| 10
+|-
+| {{5e}}
+| align="left" | {{NGR-d}} [[Moses Simon]]
+| [[Football Club de Nantes|FC Nantes]]
+| 10
+|-
+| {{6e}}
+| align="left" | {{FRA-d}} [[Maghnes Akliouche]]
+| [[Association sportive de Monaco Football Club|AS Monaco]]
+| 10
+|- 
+| {{7e}}
+| align="left" | {{FRA-d}} [[Ludovic Blas]]
+| [[Stade rennais Football Club|Stade Rennais]]
+| 9
+|-
+| {{8e}}
+| align="left" | {{FRA-d}} [[Dilane Bakwa]]
+| [[Racing Club de Strasbourg Alsace|RC Strasbourg]]
+| 9
+|-
+| {{9e}}
+| align="left" | {{CIV-d}} [[Evann Guessand]]
+| [[Olympique Gymnaste Club de Nice|OGC Nice]]
+| 9
+|-
+| {{10e}}
+| align="left" | {{MLI-d}}[[Lassine Sinayoko]]
+| [[Association de la jeunesse auxerroise|AJ Auxerre]]
+| 9
+|}
+{| class="wikitable"
+||<cite> Source : [https://ligue1.fr/fr/competitions/ligue1mcdonalds?tab=standings&ranking=assists Classement officiel des passeurs de la Ligue 1 McDonald's].</cite>
+|}
+
+==== Leader par journée ====
+{{Leader
+|round = 34
+|c1-name = [[João Neves|Neves]]
+|c1-color = #003970
+|c1-from = 1
+|c1-to = 15
+|c2-name = [[Dilane Bakwa|Bakwa]]
+|c2-color = #00CCFF
+|c2-from = 16
+|c2-to = 17
+|c3-name = [[João Neves|Neves]]
+|c3-color = #003970
+|c3-from = 18
+|c3-to = 21
+|c4-name = [[Dilane Bakwa|Bakwa]]
+|c4-color = #00CCFF
+|c4-from = 22
+|c4-to = 23
+|c5-name = [[Rayan Cherki|Cherki]]
+|c5-color = #FF3300
+|c5-from = 24
+|c5-to = 26
+|c6-name = [[Bradley Barcola|Barcola]]
+|c6-color = #003970
+|c6-from = 27
+|c6-to = 33
+|c7-name = [[Rayan Cherki|Cherki]]
+|c7-color = #FF3300
+|c7-from = 33
+|c7-to = 34
+}}

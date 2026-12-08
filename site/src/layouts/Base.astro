@@ -10,7 +10,8 @@ import "../styles/global.css";
 import { competitions, lire } from "../lib/donnees.js";
 
 // ctx (facultatif) : contexte de la page, qui dit si l'on regarde une saison terminée.
-const { titre, description, slug, jsonld, actif, ctx } = Astro.props;
+// sousPage : sous-page de la rubrique active (Joueurs : « buteurs » ou « passeurs »), gardée au changement de saison.
+const { titre, description, slug, jsonld, actif, sousPage, ctx } = Astro.props;
 const comps = competitions();
 const comp = slug ? comps.find((c) => c.competition.slug === slug) : comps[0];
 const s = comp?.competition.slug;
@@ -18,7 +19,7 @@ const archive = !!ctx?.archive;
 const metaS = ctx?.meta ?? comp;
 const p = ctx?.prefixe ?? `/${s}`;
 // Sélecteur de saison : la même page sur une autre saison quand elle existe, sinon l'accueil de la saison.
-const SUFFIXES = { classement: "", matchs: "matchs/", equipes: "equipes/", joueurs: "joueurs/", forces: "forces/", occasions: "occasions/", comparateur: "comparateur/", cotes: "cotes/" };
+const SUFFIXES = { classement: "", matchs: "matchs/", equipes: "equipes/", joueurs: `joueurs/${sousPage ?? "buteurs"}/`, forces: "forces/", occasions: "occasions/", comparateur: "comparateur/", cotes: "cotes/" };
 const metaDe = (x) => (x === comp?.saison ? comp : lire(comp.competition.id, `saisons/${x}/meta.json`));
 const disponible = (x, page) => (page === "joueurs" ? !!metaDe(x)?.joueurs_disponibles : page === "occasions" ? !!metaDe(x)?.occasions_disponibles : page === "cotes" ? metaDe(x)?.cotes_disponibles !== false : true);
 const choixSaisons = comp
@@ -37,7 +38,7 @@ const liens = s
       ["classement", `${p}/`, "Classement"],
       ["matchs", `${p}/matchs/`, "Matchs"],
       ["equipes", `${p}/equipes/`, "Équipes"],
-      ...(metaS?.joueurs_disponibles ? [["joueurs", `${p}/joueurs/`, "Joueurs"]] : []),
+      ...(metaS?.joueurs_disponibles ? [["joueurs", `${p}/joueurs/buteurs/`, "Joueurs"]] : []),
       ["forces", `${p}/forces/`, "Puissance"],
       ...(metaS?.occasions_disponibles ? [["occasions", `${p}/occasions/`, "Occasions"]] : []),
       ["historique", `/${s}/historique/`, "Historique"],

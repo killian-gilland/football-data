@@ -105,3 +105,68 @@ def test_corrections_officielles_et_departage():
 def test_fichier_de_corrections_lisible():
     corr = joueurs.charger_corrections("fr-ligue1")
     assert all("joueur" in c and "source" in c for cs in corr.values() for c in cs)
+
+
+# Extrait réel (forme) de la section « Classement des passeurs » de Wikipédia
+WIKITEXTE = """=== Classement des passeurs ===
+{| class="wikitable" style="text-align: center;"
+|+ Source : [https://ligue1.com Ligue 1].
+! scope="col" | Rang
+! scope="col" | Passeurs
+! scope="col" | Club
+! scope="col" | Passes
+|- bgcolor="gold"
+| {{1er}}
+| align="left" | {{FRA-d}} [[Joueur B]]
+| [[Paris Football Club|Paris FC]]
+| 7
+|-
+| 2
+| align="left" | {{VEN-d}} [[Cristian Cásseres Jr.]]
+| [[Toulouse FC]]
+| 6
+|-
+| 3 || align="left" | {{FRA-d}} [[Joueur A (footballeur)|Joueur A]] || [[Olympique de Marseille]] || 4
+|}
+
+==== Passeurs par journée ====
+"""
+
+
+def test_lire_le_classement_wikipedia():
+    from pipeline.sources import wikipedia as wp
+    lignes = wp.lire(WIKITEXTE)
+    assert [(l["nom"], l["club"], l["passes"]) for l in lignes] == [
+        ("Joueur B", "Paris FC", 7), ("Cristian Cásseres Jr.", "Toulouse FC", 6), ("Joueur A", "Olympique de Marseille", 4)]
+    assert wp.titre_article("Championnat de France de football {debut}-{fin}", "2026-27") == \
+        "Championnat de France de football 2026-2027"
+
+
+def test_passeurs_wikipedia_corrigent_et_ajoutent_les_passeurs_sans_but():
+    sortie = joueurs.construire({"2026-27": COURANTE}, _ref(), "2026-27", passeurs={"2026-27": WIKITEXTE},
+                                titre_passeurs="Championnat de France de football {debut}-{fin}")
+    par_nom = {j["nom"]: j for j in sortie["joueurs"]}
+    assert par_nom["Joueur B"]["passes"] == 7 and par_nom["Joueur B"]["passes_officielles"]
+    assert par_nom["Joueur A"]["passes"] == 4 and par_nom["Joueur A"]["buts"] == 9  # le reste ne bouge pas
+    ajoute = par_nom["Cristian Cásseres Jr."]
+    assert (ajoute["buts"], ajoute["passes"], ajoute["equipe"]) == (0, 6, "toulouse")
+    assert sortie["joueurs"][-1]["nom"] == "Cristian Cásseres Jr."  # 0 but : en fin de classement des buteurs
+    assert sortie["source_passeurs"]["url"].endswith("Championnat_de_France_de_football_2026-2027")
+    assert sortie["bilan_passeurs"]["2026-27"]["ajoutes"] == ["Cristian Cásseres Jr."]
+
+
+def test_passeurs_wikipedia_en_retard_ignores():
+    api = _reponse([_buteur(f"Joueur {i}", "Paris FC", 5, 8) for i in range(4)])
+    retard = "{|\n" + "".join(f"|-\n| {i+1}\n| [[Joueur {i}]]\n| [[Paris FC]]\n| 6\n" for i in range(4)) + "|}"
+    sortie = joueurs.construire({"2026-27": api}, _ref(), "2026-27", passeurs={"2026-27": retard})
+    assert all(j["passes"] == 8 for j in sortie["joueurs"])
+    assert sortie["bilan_passeurs"]["2026-27"]["applique"] is False and sortie["source_passeurs"] is None
+
+
+def test_podium_des_passeurs_passes_pris_dans_le_classement_officiel():
+    # L'API donne 9 passes à « Autre », absent du classement officiel : il ne monte pas sur le podium historique.
+    passee = _reponse([_buteur("Joueur B", "Paris FC", 3, 5), _buteur("Autre", "Paris FC", 3, 9),
+                       _buteur("Joueur A", "Olympique de Marseille", 9, 4)])
+    sortie = joueurs.construire({"2026-27": COURANTE, "2024-25": passee}, _ref(), "2026-27",
+                                passeurs={"2024-25": WIKITEXTE})
+    assert [j["nom"] for j in sortie["historique"][0]["passeurs"]] == ["Joueur B", "Cristian Cásseres Jr.", "Joueur A"]

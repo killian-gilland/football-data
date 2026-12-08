@@ -1,0 +1,37 @@
+---
+// Tableau de passeurs (page Joueurs > Passeurs). `rangs` : afficher la colonne de rang (classement officiel).
+import Club from "./Club.astro";
+
+const { ctx, liste, id, rangs = false, max } = Astro.props;
+const clubJ = (j) => (j.equipe ? ctx.court(j.equipe) : j.equipe_nom);
+---
+<div class="tableau">
+  <table data-triable class="table-joueurs" id={id}>
+    <thead>
+      <tr>
+        {rangs && <th class="g">#</th>}
+        <th class="g">Joueur</th><th class="g cache-mobile">Club</th>
+        <th class="g sans-tri cache-mobile" style="min-width:110px"></th>
+        <th data-tip="Passes décisives">Passes</th>
+        <th>Buts</th>
+        <th data-tip="Buts + passes décisives">B+P</th>
+      </tr>
+    </thead>
+    <tbody>
+      {liste.map((j, i) => (
+        <tr>
+          {rangs && <td class="g rang" data-v={i + 1}>{i + 1}</td>}
+          <td class="g joueur">
+            <span class="j-nom">{j.nom}</span>
+            <span class="j-club-mobile">{clubJ(j)}</span>
+          </td>
+          <td class="equipe cache-mobile">{j.equipe ? <a href={ctx.lienEquipe(j.equipe)}><Club id={j.equipe} ctx={ctx} /></a> : j.equipe_nom}</td>
+          <td class="g cache-mobile"><span class="piste3"><span class="b3" style={`height:10px;width:${(j.passes / max * 100).toFixed(1)}%;--c:var(--ext);--i:${Math.min(i, 12)}`} data-tip={`${j.nom}|${j.passes} passe${j.passes > 1 ? "s" : ""} décisive${j.passes > 1 ? "s" : ""}|${j.buts ? `et ${j.buts} but${j.buts > 1 ? "s" : ""}` : "aucun but"}`}></span></span></td>
+          <td class="pts">{j.passes}</td>
+          <td>{j.buts || "–"}</td>
+          <td>{j.buts + j.passes}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</div>

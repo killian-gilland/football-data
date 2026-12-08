@@ -1,0 +1,94 @@
+=== Classement des passeurs ===
+{| class="wikitable" style="text-align: center; font-size:90%;line-height:15px;"
+|+ <small>Mise à jour : après la</small> {{34e}} journée
+! scope="col" |
+! scope="col" |Passeur
+! scope="col" |Club
+! scope="col" |Passes décisives
+|- bgcolor="gold"
+| {{1er}}
+| align="left" | {{FRA-d}} [[Ousmane Dembélé]] 
+| [[Paris Saint-Germain Football Club|Paris Saint-Germain]]
+| 8
+|- bgcolor="silver"
+| {{2e}}
+| align="left" | {{ENG-d}} [[Angel Gomes]]
+| [[LOSC Lille]]
+| 8
+|- bgcolor="#cc9966"
+| {{3e}}
+| align="left" | {{FRA-d}} [[Romain Del Castillo]]
+| [[Stade brestois 29|Stade brestois]]
+| 8
+|-
+| {{4e}}
+| align="left" | {{FRA-d}} [[Kylian Mbappé]] 
+| [[Paris Saint-Germain Football Club|Paris Saint-Germain]]
+| 7
+|-
+| {{5e}}
+| align="left" | {{JAP-d}} [[Junya Ito]]
+| [[Stade de Reims]]
+| 7
+|-
+| {{6e}}
+| align="left" | {{FRA-d}} [[Bradley Barcola]]
+| [[Paris Saint-Germain Football Club|Paris Saint-Germain]]
+| 7
+|-
+| {{7e}}
+| align="left" | {{JAP-d}} [[Takumi Minamino]]
+| [[Association sportive de Monaco Football Club|AS Monaco]]
+| 6
+|- 
+| {{8e}}
+| align="left" | {{GAB-d}} [[Pierre-Emerick Aubameyang]]
+| [[Olympique de Marseille]] 
+| 6
+|- 
+| {{9e}}
+| align="left" | {{FRA-d}} [[Rayan Cherki]]
+| [[Olympique lyonnais]]
+| 6
+|- 
+| {{10e}}
+| align="left" | {{RUS-d}} [[Aleksandr Golovine]] 
+| [[Association sportive de Monaco Football Club|AS Monaco]] 
+| 6
+|}
+{| style="border:1px #aaaaaa solid; border-collapse:collapse; font-size:90%;"
+|<cite> Source : [https://www.ligue1.fr/classement/passeurs Classement officiel des passeurs de la Ligue 1 Uber Eats].</cite>
+|}
+
+==== Leader par journée ====
+<timeline>
+ImageSize = width:1000 height:150 
+PlotArea = left:20 right:30 bottom:100 top:0
+Period = from:1 till:34.9
+
+ScaleMajor = unit:year increment:1 start:1
+
+TimeAxis = orientation:horizontal
+Legend = top:50 columnwidth:50 orientation:vertical left:120
+
+Colors =
+  id:Marseille        value:rgb(0.3,0.7,1)      legend:Olympique_de_Marseille
+  id:Monaco           value:rgb(0.8,0,0)        legend:AS_Monaco
+  id:Havre            value:rgb(0.2,0.3,0.6)    legend:Le_Havre_AC
+  id:Nantes           value:rgb(1,0.93,0.0)     legend:FC_Nantes
+  id:Lens             value:rgb(0.96,0.5,0.1)   legend:RC_Lens
+  id:Paris            value:rgb(0.00,0.3,0.5)   legend:Paris_Saint-Germain
+
+PlotData=
+  anchor:from
+  bar:Leaders width:15 mark:(line,white) align:left fontsize:S 
+  from:1   till:2      shift:(  5,12)   text:"[[Ismaïla Sarr|Sarr]]"           color:Marseille
+  from:2   till:3      shift:( -9,25)   text:"[[Takumi Minamino|Minamino]]"    color:Monaco 
+  from:3   till:4      shift:(  2,12)   text:"[[Christopher Operi|Operi]]"     color:Havre        
+  from:4   till:9      shift:( 37,12)   text:"[[Caio Henrique]]"               color:Monaco            
+  from:9   till:10     shift:( -5,12)   text:"[[Moses Simon|Simon]]"           color:Nantes   
+  from:10  till:12     shift:(  13,12)   text:"[[Florian Sotoca|Sotoca]]"       color:Lens     
+  from:12  till:13     shift:( -9,25)   text:"[[Ousmane Dembélé|Dembélé]]"     color:Paris  
+  from:13  till:14     shift:( -1,12)   text:"[[Florian Sotoca|Sotoca]]"       color:Lens     
+  from:14  till:34.9     shift:(230,12)   text:"[[Ousmane Dembélé]]"             color:Paris  
+</timeline>

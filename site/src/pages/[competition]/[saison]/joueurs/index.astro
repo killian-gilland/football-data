@@ -1,0 +1,10 @@
+---
+// Ancienne adresse /<saison>/joueurs/ : renvoie vers la sous-page Buteurs.
+import Redirection from "../../../../components/Redirection.astro";
+import { cheminsSaisons, contexte } from "../../../../lib/donnees.js";
+
+export function getStaticPaths() {
+  return cheminsSaisons().filter(({ params }) => contexte(params.competition, params.saison).lire("joueurs.json"));
+}
+---
+<Redirection cible={`/${Astro.params.competition}/${Astro.params.saison}/joueurs/buteurs/`} libelle="Classement des buteurs" />

@@ -1,0 +1,61 @@
+=== Classement des passeurs ===
+{| class="wikitable" style="text-align: center; font-size:90%; line-height:15px;
+|+ Source : [https://ligue1.com/fr/competitions/ligue1mcdonalds?tab=standings&ranking=assists Ligue 1].
+! scope="col" | Rang
+! scope="col" | Passeurs
+! scope="col" | Club
+! scope="col" | Passes
+|- bgcolor="gold"
+| 1
+| align="left" | {{FRA-d}} [[Florian Thauvin]]
+| [[RC Lens]]
+| 9
+|- bgcolor="silver"
+| 2
+| align="left" | {{VEN-d}} [[Cristian Cásseres Jr.]]
+| [[Toulouse FC]]
+| 6
+|- bgcolor="#cc9966"
+| 3
+| align="left" | {{MLI-d}} [[Lassine Sinayoko]]
+| [[Paris FC]]
+| 5
+|-
+| 4
+| align="left" | {{BEL-d}} [[Mika Godts]]
+| [[Paris Saint-Germain]]
+| 4
+|-
+| 5
+| align="left" | {{MAR-d}} [[Gessime Yassine]]
+| [[RC Strasbourg]]
+| 4
+|-
+| 6
+| align="left" | {{ALG-d}} [[Amine Gouiri]]
+| [[Olympique de Marseille]]
+| 4
+|-
+| 7
+| align="left" | {{FRA-d}} [[Jonathan Clauss]]
+| [[OGC Nice]]
+| 4
+|-
+| 8
+| align="left" | {{FRA-d}} [[Ousmane Dembele]]
+| [[Paris Saint-Germain]]
+| 3
+|-
+| 9
+| align="left" | {{CZE-d}} [[Pavel Sulc]]
+| [[Olympique Lyonnais]]
+| 3
+|-
+| 10
+| align="left" | {{MAR-d}} [[Sofiane Diop]]
+| [[OGC Nice]]
+| 3
+|}
+
+==== Passeurs par journée ====
+{{Leader|round=34|c1-name=[[Fabián Ruiz|Ruiz]]|c1-color=#003E71|c1-from=1|c1-to=1|c2-name=[[Adrien Thomasson|Thomasson]]|c2-color=#E13327|c2-to=2|c2-from=2|c3-name=[[Pavel Šulc|Šulc]]|c3-color=#1112AB|c3-to=3|c3-from=3|c4-name=[[Pános Katséris|Katséris]]|c4-color=#EB6703|c4-from=4|c4-to=4|c5-name=[[Cristian Cásseres Jr.|Cásseres]]|c5-color=#695089|c5-from=5|c5-to=5|c6-name=[[Florian Thauvin|Thauvin]]|c6-color=#FFC900|c6-from=6|c6-to=12}}

@@ -25,6 +25,10 @@ competitions:
       # Quasi-direct (clé gratuite dans la variable d'environnement FOOTBALL_DATA_ORG_TOKEN)
       football_data_org:
         code: FL1
+      # Classement des passeurs (top 10, recopie du classement officiel LFP), licence CC BY-SA 4.0.
+      # Retirer ce bloc pour revenir aux seules passes de football-data.org.
+      wikipedia_passeurs:
+        titre: "Championnat de France de football {debut}-{fin}"
 
   fr-ligue2:
     nom: Ligue 2
