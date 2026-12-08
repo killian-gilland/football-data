@@ -1,5 +1,5 @@
 ---
-// Sous-page Joueurs > Buteurs : classement des buteurs, meilleur buteur de chaque club, buteurs des saisons passées.
+// Sous-page Joueurs > Buteurs : classement des buteurs, meilleur buteur de chaque club. Les autres saisons : sélecteur de saison du bandeau.
 // Données : football-data.org. joueurs.json contient aussi des passeurs sans but (ajoutés depuis Wikipédia) : exclus ici.
 import Base from "../layouts/Base.astro";
 import Club from "../components/Club.astro";
@@ -33,7 +33,7 @@ const nomsTop = (liste) => liste.filter((j) => j.buts === liste[0]?.buts && j.pe
 ---
 <Base ctx={ctx}
   titre={`Buteurs ${meta.competition.nom} ${meta.saison}`}
-  description={`Classement des buteurs de ${meta.competition.nom} ${meta.saison}, meilleur buteur de chaque club et meilleurs buteurs des saisons passées.`}
+  description={`Classement des buteurs de ${meta.competition.nom} ${meta.saison} et meilleur buteur de chaque club.`}
   slug={ctx.slug}
   actif="joueurs"
   sousPage="buteurs"
@@ -129,34 +129,6 @@ const nomsTop = (liste) => liste.filter((j) => j.buts === liste[0]?.buts && j.pe
         </div>
       </section>
 
-  {d.historique.length > 0 && (
-    <section class="section">
-      <header>
-        <h2>Meilleurs buteurs des saisons passées</h2>
-        <p class="discret">Les trois premiers buteurs de chaque saison disponible chez notre source. À nombre de buts égal, le joueur qui a marqué le moins de penalties passe devant (règle de la LFP).</p>
-      </header>
-      <div class="tableau">
-        <table>
-          <thead><tr><th class="g">Saison</th><th class="g">1er</th><th class="g cache-mobile">2e</th><th class="g cache-mobile">3e</th></tr></thead>
-          <tbody>
-            {d.historique.map((h) => (
-              <tr>
-                <td class="g"><b>{h.saison}</b></td>
-                {[0, 1, 2].map((k) => {
-                  const j = h.buteurs[k];
-                  return (
-                    <td class={`g ${k > 0 ? "cache-mobile" : ""}`}>
-                      {j && <span class="j-histo"><span>{j.nom} <b>{j.buts}</b>{j.corrige && <span class="tres-discret" data-tip="Corrigé|Total officiel de la LFP|Notre source donnait un autre chiffre"> *</span>}</span><span class="tres-discret">{clubJ(j)}</span></span>}
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
-  )}
 
   <p class="tres-discret">
     Source : football-data.org, mise à jour avec le reste du site. * Chiffre corrigé à la main d'après le décompte officiel de la LFP, quand notre source en diffère.

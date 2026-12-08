@@ -1,5 +1,5 @@
 ---
-// Sous-page Joueurs > Passeurs : classement des passeurs décisifs et meilleurs passeurs des saisons passées.
+// Sous-page Joueurs > Passeurs : classement des passeurs décisifs. Les autres saisons : sélecteur de saison du bandeau.
 // Données : football-data.org (liste des buteurs, avec leurs passes) ; les dix premiers passeurs viennent de
 // Wikipédia (recopie du classement officiel LFP), passeurs sans but compris (`passes_officielles`).
 import Base from "../layouts/Base.astro";
@@ -22,11 +22,10 @@ const sansBut = officiels.filter((j) => j.buts === 0);
 const decisif = [...d.joueurs].sort((a, b) => decisifs(b) - decisifs(a) || b.buts - a.buts)[0];
 const clubJ = (j) => (j.equipe ? ctx.court(j.equipe) : j.equipe_nom);
 const NB_VISIBLES = 10;  // top 10 affiché, le reste avec « Afficher plus » (voir .table-joueurs dans global.css)
-const histo = d.historique.filter((h) => h.passeurs.length);
 ---
 <Base ctx={ctx}
   titre={`Passeurs décisifs ${meta.competition.nom} ${meta.saison}`}
-  description={`Classement des passeurs décisifs de ${meta.competition.nom} ${meta.saison} et meilleurs passeurs des saisons passées.`}
+  description={`Classement des passeurs décisifs de ${meta.competition.nom} ${meta.saison}.`}
   slug={ctx.slug}
   actif="joueurs"
   sousPage="passeurs"
@@ -78,37 +77,6 @@ const histo = d.historique.filter((h) => h.passeurs.length);
     </section>
   )}
 
-  {histo.length > 0 && (
-    <section class="section">
-      <header>
-        <h2>Meilleurs passeurs des saisons passées</h2>
-        <p class="discret">Les trois premiers passeurs de chaque saison disponible chez notre source.</p>
-      </header>
-      <div class="tableau">
-        <table>
-          <thead><tr><th class="g">Saison</th><th class="g">1er</th><th class="g cache-mobile">2e</th><th class="g cache-mobile">3e</th></tr></thead>
-          <tbody>
-            {histo.map((h) => (
-              <tr>
-                <td class="g">
-                  <b>{h.saison}</b>
-                  {h.source_passeurs && <a class="tres-discret" href={h.source_passeurs.url} target="_blank" rel="noopener" data-tip={`Classement officiel LFP|repris de Wikipédia|${h.source_passeurs.titre}`}> source</a>}
-                </td>
-                {[0, 1, 2].map((k) => {
-                  const j = h.passeurs[k];
-                  return (
-                    <td class={`g ${k > 0 ? "cache-mobile" : ""}`}>
-                      {j && <span class="j-histo"><span>{j.nom} <b>{j.passes}</b></span><span class="tres-discret">{clubJ(j)}</span></span>}
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
-  )}
 
   <p class="tres-discret">
     {src
