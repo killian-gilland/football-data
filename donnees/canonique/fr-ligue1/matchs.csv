@@ -11969,9 +11969,9 @@ match_id,competition,saison,journee,date,heure,dom,ext,statut,buts_dom,buts_ext,
 2627-le-havre-le-mans,fr-ligue1,2026-27,14,2026-12-12,20:45,le-havre,le-mans,joue,2,0,1,0,,,,,,,,,,,,,,,,,,,,football-data.org
 2627-nice-lens,fr-ligue1,2026-27,14,2026-12-12,20:45,nice,lens,joue,1,2,0,1,,,,,,,,,,,,,,,,,,,,football-data.org
 2627-psg-paris-fc,fr-ligue1,2026-27,14,2026-12-12,17:15,psg,paris-fc,joue,2,0,2,0,,,,,,,,,,,,,,,,,,,,football-data.org
-2627-lorient-lille,fr-ligue1,2026-27,14,2026-12-13,15:00,lorient,lille,a_venir,,,,,,,,,,,,,,,,,2.9911,3.07634,2.44987,,,,7,openfootball (calendrier)
+2627-lorient-lille,fr-ligue1,2026-27,14,2026-12-13,15:00,lorient,lille,joue,2,0,0,0,,,,,,,,,,,,,,,,,,,,football-data.org
 2627-lyon-marseille,fr-ligue1,2026-27,14,2026-12-13,20:45,lyon,marseille,a_venir,,,,,,,,,,,,,,,,,2.15032,3.56057,3.12451,,,,7,openfootball (calendrier)
-2627-rennes-monaco,fr-ligue1,2026-27,14,2026-12-13,17:15,rennes,monaco,a_venir,,,,,,,,,,,,,,,,,2.36861,3.54703,2.76811,,,,7,openfootball (calendrier)
+2627-rennes-monaco,fr-ligue1,2026-27,14,2026-12-13,17:15,rennes,monaco,joue,4,2,2,1,,,,,,,,,,,,,,,,,,,,football-data.org
 2627-brest-marseille,fr-ligue1,2026-27,15,2027-01-02,17:00,brest,marseille,a_venir,,,,,,,,,,,,,,,,,,,,,,,,openfootball (calendrier)
 2627-lorient-auxerre,fr-ligue1,2026-27,15,2027-01-02,21:00,lorient,auxerre,a_venir,,,,,,,,,,,,,,,,,,,,,,,,openfootball (calendrier)
 2627-monaco-nice,fr-ligue1,2026-27,15,2027-01-02,21:00,monaco,nice,a_venir,,,,,,,,,,,,,,,,,,,,,,,,openfootball (calendrier)
