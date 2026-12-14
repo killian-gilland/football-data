@@ -671,6 +671,20 @@
   "nom": "Boubacar Traoré",
   "verifie": "2026-12-11"
  },
+ "133695": {
+  "qid": "Q121093987",
+  "fichier": "Kandet Diawara.jpg",
+  "nom": "Kandet Diawara",
+  "verifie": "2026-12-14",
+  "auteur": "Hypotypose1",
+  "licence": "CC BY-SA 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Kandet_Diawara.jpg",
+  "recadrage": "tete-3",
+  "secours": "secours-1",
+  "sans_visage": true,
+  "par_secours": false
+ },
  "134582": {
   "qid": "Q95382799",
   "fichier": "Palermo FC v AS Cittadella, 3 November 2024 - 02.jpg",
@@ -3239,6 +3253,12 @@
   "nom": "Paris Brunner",
   "verifie": "2026-12-09"
  },
+ "244823": {
+  "qid": "Q118442011",
+  "absent": true,
+  "nom": "Ismail Bouneb",
+  "verifie": "2026-12-14"
+ },
  "244898": {
   "absent": true,
   "nom": "Mamadou Coulibaly",
@@ -3702,6 +3722,12 @@
   "absent": true,
   "nom": "Christ Tapé",
   "verifie": "2026-12-10"
+ },
+ "299688": {
+  "qid": "Q140855625",
+  "absent": true,
+  "nom": "Ismail Diallo",
+  "verifie": "2026-12-14"
  },
  "30299": {
   "qid": "Q23063190",
