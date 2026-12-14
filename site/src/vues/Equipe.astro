@@ -239,7 +239,6 @@ const description = archive
             <tbody>
               <tr><td class="g">Points réels</td><td><b>{sc.attendu.points}</b></td><td></td></tr>
               {sc.attendu.points_io != null && <tr><td class="g">D'après la qualité des occasions</td><td>{fmt.num(sc.attendu.points_io)}</td><td class={sc.attendu.ecart_io >= 0 ? "positif" : "negatif"}>{fmt.signe(sc.attendu.ecart_io)}</td></tr>}
-              {sc.attendu.points_marche != null && <tr><td class="g">D'après les bookmakers</td><td>{fmt.num(sc.attendu.points_marche)}</td><td class={sc.attendu.ecart_marche >= 0 ? "positif" : "negatif"}>{fmt.signe(sc.attendu.ecart_marche)}</td></tr>}
               <tr><td class="g">D'après notre modèle (avant chaque match)</td><td>{fmt.num(sc.attendu.points_modele)}</td><td class={sc.attendu.ecart_modele >= 0 ? "positif" : "negatif"}>{fmt.signe(sc.attendu.ecart_modele)}</td></tr>
             </tbody>
           </table></div>

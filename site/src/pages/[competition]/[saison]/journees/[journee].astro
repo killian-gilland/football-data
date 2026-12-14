@@ -1,0 +1,13 @@
+---
+// Une page par journée d'une saison terminée (même vue que la saison en cours).
+import Journee from "../../../../vues/Journee.astro";
+import { cheminsSaisons, contexte } from "../../../../lib/donnees.js";
+import { journeesDe } from "../../../../lib/journee.js";
+
+export function getStaticPaths() {
+  return cheminsSaisons().flatMap(({ params }) =>
+    journeesDe(contexte(params.competition, params.saison).matchs).map((j) => ({ params: { ...params, journee: String(j) } })));
+}
+const { competition, saison, journee } = Astro.params;
+---
+<Journee ctx={contexte(competition, saison)} journee={journee} />

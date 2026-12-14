@@ -1,0 +1,20 @@
+---
+// Crédits des photos de joueurs affichées sur la page (obligatoires pour les licences CC BY et CC BY-SA).
+const { ctx, joueurs } = Astro.props;
+const vus = new Set();
+const credits = joueurs.map((j) => [j, ctx.photo(j)]).filter(([j, p]) => p && !vus.has(p.src) && vus.add(p.src));
+---
+{credits.length > 0 && (
+  <details class="credits-photos">
+    <summary>Crédits photos ({credits.length})</summary>
+    <p class="tres-discret">Photos libres de <a href="https://commons.wikimedia.org/" target="_blank" rel="noopener">Wikimedia Commons</a>, reliées aux joueurs par Wikidata, recadrées et réduites.</p>
+    <ul>
+      {credits.map(([j, p]) => (
+        <li>
+          {j.nom} : <a href={p.page} target="_blank" rel="noopener">{p.auteur ?? "auteur non indiqué"}</a>,
+          {p.licence_url ? <a href={p.licence_url} target="_blank" rel="noopener">{p.licence}</a> : p.licence}
+        </li>
+      ))}
+    </ul>
+  </details>
+)}

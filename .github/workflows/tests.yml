@@ -26,6 +26,10 @@ jobs:
           cache-dependency-path: site/package-lock.json
       - name: Tests du Worker « direct »
         run: node --test worker/test/direct.test.js
+      - name: Tests du chatbot
+        run: node --test site/worker/test/chat.test.js
+      - name: Tests des pages « Journée »
+        run: node --test site/test/journee.test.js
       - name: Construction du site
         working-directory: site
         run: |

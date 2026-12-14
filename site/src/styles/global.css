@@ -221,6 +221,13 @@ tr.separateur td { border-bottom: 2px solid var(--trait-fort); }
 .proba .p2 { background: var(--ext); }
 .proba-legende { display: flex; justify-content: space-between; gap: 8px; font-size: var(--t-xs); color: var(--encre-2); margin-top: 4px; }
 .proba-legende b { color: var(--encre); font-weight: 700; }
+.proba-legende.alignee { position: relative; display: block; height: 1.4em; }
+.proba-legende.alignee > span { position: absolute; top: 0; white-space: nowrap; }
+.proba-legende.alignee > span:first-child { left: 0; }
+.proba-legende.alignee > .nul { transform: translateX(-50%); }
+.proba-legende.alignee > span:last-child { right: 0; }
+.proba-legende.alignee.serree { height: 2.8em; }
+.proba-legende.alignee.serree > .nul { top: 1.4em; }
 .pastille { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
 
 /* ---------- Matchs ---------- */
@@ -568,3 +575,14 @@ th[aria-sort="ascending"]::after { content: " ▲"; }
 .choix-saison select:focus-visible { outline: 2px solid var(--projecteur); outline-offset: 2px; }
 .bandeau-archive { font-size: var(--t-s); color: var(--sur-gazon-2); }
 .bandeau-archive a { color: var(--projecteur); font-weight: 600; }
+
+/* Photos des joueurs (Wikimedia Commons) : ronde, recadrée sur le haut de l'image (le visage) */
+.photo-joueur { width: var(--taille, 30px); height: var(--taille, 30px); flex: none; border-radius: 50%; object-fit: cover; background: var(--trait); border: 1px solid var(--trait-fort); }
+.photo-joueur.vide { display: inline-grid; place-items: center; font: 700 calc(var(--taille, 30px) * 0.36)/1 var(--f-texte); color: var(--encre-3); }
+.table-joueurs td.joueur { display: flex; align-items: center; gap: 10px; }
+.table-joueurs .j-texte { display: grid; gap: 1px; min-width: 0; }
+.affichage .avec-photo { grid-template-columns: 1fr auto; column-gap: 12px; }
+.affichage .avec-photo > :not(.photo-joueur) { grid-column: 1; }
+.affichage .avec-photo > .photo-joueur { grid-column: 2; grid-row: 1 / span 3; align-self: center; border-color: var(--projecteur); }
+.credits-photos { font-size: var(--t-s); }
+.credits-photos ul { margin: 8px 0 0; padding-left: 18px; columns: 2 280px; color: var(--encre-2); }

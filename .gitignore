@@ -10,3 +10,8 @@ site/src/donnees/
 .env
 .venv/
 site/public/logos/
+site/public/photos/
+
+# Fichiers locaux de wrangler dev (compteurs KV simulés, cache)
+site/.wrangler/
+site/.dev.vars

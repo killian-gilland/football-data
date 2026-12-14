@@ -1,0 +1,22 @@
+# Photos de joueurs à ne jamais afficher (recadrage raté : le détecteur a pris autre chose qu'une tête).
+# Clé = identifiant football-data.org du joueur (ou « nom:<nom> »). Le site affiche alors ses initiales.
+fr-ligue1:
+  "98299": Boulaye Dia, écusson retenu à la place du visage (photo « Boulaye Dia Reims.jpg »)
+  "10201": Sebastian Szymański, joueur entier de loin au lieu de la tête (photo « Sebastian Szymański 2019.jpg »)
+  "213221": Hákon Haraldsson, ballon retenu à la place du visage (photo « RC Lens - Lille OSC (08-10-2023) 17.jpg »)
+  "75196": Felix Bacher, tête vue de dos (photo « Felix Bacher (21. September 2019) 20 (cropped).jpg »)
+  "129098": Saud Abdulhamid, bras levés au lieu du visage (photo « Saudi Arabia v Oman (2) (cropped).jpg »)
+  "149920": Andrew Omobamidele, gros plan sur un œil (photo « Andrew Omobamidele 2019.jpg »)
+  "8297": Christopher Jullien, photo trop sombre, visage illisible (photo « Christopher Jullien (recadré).jpg »)
+  "160896": Daouda Guindo, logo du maillot retenu à la place du visage (photo de match Salzbourg-Klagenfurt 2024)
+  "8517": Gaëtan Laborde, chasuble retenue à la place du visage (photo « Laborde asse ogcn 2425.png »)
+  "914": Gaëtan Perrin, maillot retenu à la place du visage (photo « Zen-OL16 (7).jpg »)
+  "133190": Issa Soumaré, maillot retenu à la place du visage (photo « Lens - Orléans (09-03-2020) 46.jpg »)
+  "204426": Martial Godo, autre personne au premier plan (photo « Martial Godo 29122024 (cropped).jpg »)
+  "1816": Maxime Gonalons, maillot retenu à la place du visage (photo « Zenit-Lion15 (3).jpg »)
+  "146022": Mayckel Lahdo, visage flou d'arrière-plan (photo « Hammarby IF - Brage 2021-02-07 29 (cropped).jpg »)
+  "747": Rayan Raveloson, zone floue sans visage (photo « Rayan Raveloson.jpg »)
+  "172520": Theo Le Bris, photo floue, visage illisible (photo « Théo Le Bris.jpg »)
+  "3370": Florian Thauvin, écusson du maillot retenu à la place du visage (photo « FRA-ARG (6).jpg »)
+  "6655": Kevin Danso, short retenu à la place du visage (photo « RC Lens - Lille OSC (17-09-2021) 46.jpg »)
+  "26444": Sorba Thomas, sponsor du maillot retenu à la place du visage (photo « Thomas asse fcn 2425.png »)

@@ -23,6 +23,6 @@ const quand = `${avecJour ? fmt.majuscule(fmt.dateLongue(m.date)).replace(/ \d{4
     </div>
   ))}
   {pred && <ProbaBarre p={pred.p} dom={ctx.court(m.dom)} ext={ctx.court(m.ext)} compact
-    source={joue ? "Notre prédiction avant le match" : "Notre modèle"} />}
+    source={joue ? "Notre prédiction avant le match" : pred.source === "cotes" ? "Nos probabilités" : "Notre modèle"} />}
   {enjeu && <span class="enjeu" data-tip={`Gros enjeu|${ctx.court(enjeu.equipe)}|${phraseEnjeu(enjeu, ctx.court)}`}>Gros enjeu</span>}
 </a>

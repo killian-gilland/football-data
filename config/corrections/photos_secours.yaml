@@ -1,0 +1,46 @@
+# Photos recadrées par la détection de secours (pipeline/photos.py, _visages_secours), moins sûre que la
+# détection normale : une vignette n'est publiée que si le joueur est listé ici, après vérification à l'œil.
+# Clé = identifiant football-data.org du joueur (ou « nom:<nom> »). Vérifiées le 11/12/2026 : 40 sur 44 justes
+# (écartées : Ali El Abdi, maillot ; Cesar Gelabert Pina, enfant au premier plan ; Pavel Šulc et Reda Khadra,
+# pas de visage).
+fr-ligue1:
+  "53": Achraf Hakimi
+  "638": Alimami Gory
+  "8446": Allan Saint-Maximin
+  "185033": Amine Sbaï
+  "130668": Arnaud Kalimuendo
+  "98745": Bafodé Diakité
+  "8811": Benjamin André
+  "3393": Chidozie Awaziem
+  "188481": Christian Mawissa
+  "6687": Denis Zakaria
+  "149731": Emmanuel Agbadou
+  "64837": Florian Sotoca
+  "3370": Florian Thauvin
+  "191000": George Ilenikhena
+  "264406": Herba Guirassy
+  "99830": Imran Louza
+  "191415": Jeffinho
+  "169041": Jhoanner Chavez
+  "4071": Joel Asoro
+  "67965": Jordan Teze
+  "8252": Joshua King
+  "1043": Lebo Mothiba
+  "161370": M'Bala Nzola
+  "722": Mathias Pereira Lage
+  "117814": Mickaël Nade
+  "7555": Mitchel Bakker
+  "109649": Morgan Guilavogui
+  "212975": Noah Edjouma
+  "826": Nolan Mbemba
+  "8627": Samuel Grandsir
+  "8701": Samuel Moutoussamy
+  "149127": Saïdou Sow
+  "166249": Simon Adingra
+  "123108": Tanguy Coulibaly
+  "74587": Teddy Teuma
+  "204237": Tom Louchet
+  "9490": Vincent Sierro
+  "8775": Yoann Salmier
+  "172057": Youssouf Ndayishimiye
+  "178338": Óscar Cortés

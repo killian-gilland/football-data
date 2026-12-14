@@ -32,8 +32,10 @@ def groupes_de_zones(fmt: dict, n_equipes: int) -> dict[str, list[int]]:
 
 
 def simuler(matchs_saison: pd.DataFrame, modele: dc.ModeleDC, fmt: dict, n_sims: int = 10000,
-            sigma: float = 0.0, graine: int = 42, suivis: list[str] | None = None) -> dict:
-    """`suivis` : identifiants de matchs à venir dont on calcule « ce qui se joue » (chances selon le résultat)."""
+            sigma: float = 0.0, graine: int = 42, suivis: list[str] | None = None,
+            lambdas_imposes: dict[str, tuple[float, float]] | None = None) -> dict:
+    """`suivis` : identifiants de matchs à venir dont on calcule « ce qui se joue » (chances selon le résultat).
+    `lambdas_imposes` : buts attendus à utiliser à la place du modèle pour certains matchs (ceux qui ont des cotes)."""
     rng = np.random.default_rng(graine)
     base = classement(matchs_saison, {**fmt, "zones": []})
     equipes = list(base.sort_values("equipe")["equipe"])
@@ -53,6 +55,10 @@ def simuler(matchs_saison: pd.DataFrame, modele: dc.ModeleDC, fmt: dict, n_sims:
         di = restants["dom"].map(idx).to_numpy()
         ei = restants["ext"].map(idx).to_numpy()
         ld, le = modele.lambdas(restants["dom"].to_numpy(), restants["ext"].to_numpy())
+        if lambdas_imposes:
+            for k, mid in enumerate(restants["match_id"]):
+                if mid in lambdas_imposes:
+                    ld[k], le[k] = lambdas_imposes[mid]
         if sigma > 0:
             bruit_a = rng.normal(0, sigma, (n_sims, n))
             bruit_d = rng.normal(0, sigma, (n_sims, n))
@@ -120,9 +126,11 @@ def simuler(matchs_saison: pd.DataFrame, modele: dc.ModeleDC, fmt: dict, n_sims:
             "enjeux": enjeux}
 
 
-def evolution_chances(matchs: pd.DataFrame, comp, saison: str, sigma: float = 0.0, n_sims: int = 4000) -> dict:
+def evolution_chances(matchs: pd.DataFrame, comp, saison: str, sigma: float = 0.0, n_sims: int = 4000,
+                      lambdas_imposes: dict[str, tuple[float, float]] | None = None) -> dict:
     """Chances de chaque équipe recalculées après chaque journée (et avant la 1re), sans regarder le futur :
-    le modèle est réajusté à la date de la journée, les matchs suivants sont simulés."""
+    le modèle est réajusté à la date de la journée, les matchs suivants sont simulés. `lambdas_imposes` (buts
+    attendus tirés des cotes) ne sert qu'au dernier point, comme dans la simulation affichée."""
     from .backtest import contexte_saison
     cur = matchs[matchs["saison"] == saison].copy()
     fmt = comp.format_saison(saison)
@@ -144,7 +152,8 @@ def evolution_chances(matchs: pd.DataFrame, comp, saison: str, sigma: float = 0.
         retenues.append(j)
         modele = dc.ajuster(matchs, date_ref, ctx.equipes, ctx.promus, ctx.relegues)
         zones = [{"code": g, "positions": p} for g, p in groupes.items()]
-        sim = simuler(etat, modele, {**fmt, "zones": zones}, n_sims=n_sims, sigma=sigma, graine=7)
+        sim = simuler(etat, modele, {**fmt, "zones": zones}, n_sims=n_sims, sigma=sigma, graine=7,
+                      lambdas_imposes=lambdas_imposes if j == journees[-1] else None)
         for e in sim["equipes"]:
             for g in groupes:
                 series[e["equipe"]][g].append(round(e["zones"][g], 4))

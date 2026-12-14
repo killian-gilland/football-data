@@ -126,3 +126,39 @@ def test_occasions_finition_et_buts_evites():
     assert sum(e["matchs"] for e in o["equipes"]) == 2 * o["championnat"]["matchs"]
     # Sans modèle d'occasions (saisons sans tirs), pas de fichier
     assert occasions.construire(vue_equipes(m), None) is None
+
+
+def test_buts_attendus_retrouves_depuis_des_probabilites():
+    p = dc.probas_1n2(dc.matrice_scores(1.7, 1.47, -0.02))
+    ld, le = dc.lambdas_depuis_probas(p, -0.02)
+    assert ld == pytest.approx(1.7, abs=0.01) and le == pytest.approx(1.47, abs=0.01)
+    # Des probabilités de cotes (favori net à l'extérieur) : la grille recalculée les redonne
+    cotes = np.array([0.2, 0.25, 0.55])
+    ld, le = dc.lambdas_depuis_probas(cotes, 0.0)
+    np.testing.assert_allclose(dc.probas_1n2(dc.matrice_scores(ld, le, 0.0)), cotes, atol=0.01)
+    assert le > ld
+
+
+def test_simulation_utilise_les_buts_attendus_imposes():
+    eq = ["a", "b", "c", "d"]
+    m = faire_saison(eq, a_venir=6)
+    restants = m[m["statut"] == "a_venir"]
+    # Tous les matchs restants : l'équipe « d » écrase son adversaire, quel que soit le modèle
+    imposes = {r.match_id: ((6.0, 0.05) if r.dom == "d" else (0.05, 6.0)) for r in restants.itertuples()
+               if "d" in (r.dom, r.ext)}
+    sans = {e["equipe"]: e for e in simuler(m, _modele(eq), FMT, n_sims=2000)["equipes"]}
+    avec = {e["equipe"]: e for e in simuler(m, _modele(eq), FMT, n_sims=2000, lambdas_imposes=imposes)["equipes"]}
+    assert avec["d"]["points_attendus"] > sans["d"]["points_attendus"] + 1
+
+
+def test_journal_garde_la_prevision_du_modele_quand_les_cotes_sont_affichees(tmp_path):
+    t = datetime(2026, 12, 10, 8, tzinfo=timezone.utc)
+    prev = [{"match_id": "m1", "date": "2026-12-12", "modele": "dixon_coles", "p": [0.6, 0.25, 0.15],
+             "p_modele": [0.5, 0.3, 0.2], "source": "cotes", "scores": []}]
+    assert predictions.enregistrer("t", prev, t, racine=tmp_path) == 1
+    journal = predictions.lire("t", racine=tmp_path)
+    assert journal[0]["p"] == [0.6, 0.25, 0.15] and journal[0]["p_modele"] == [0.5, 0.3, 0.2]
+    matchs = pd.DataFrame([{"match_id": "m1", "statut": "joue", "buts_dom": 2, "buts_ext": 0,
+                            "cote_dom": 1.6, "cote_nul": 4.0, "cote_ext": 6.0}])
+    ev = predictions.evaluer(journal, matchs)
+    assert ev["liste"][0]["p"] == [0.5, 0.3, 0.2]  # c'est notre modèle qui est évalué

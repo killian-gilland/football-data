@@ -47,11 +47,16 @@ def enregistrer(cid: str, previsions: list[dict], maintenant: datetime | None = 
             continue  # seulement les matchs des jours suivants : jamais le jour même
         probas = [round(x, 4) for x in p["p"]]
         prec = derniere.get(p["match_id"])
-        if prec and prec["p"] == probas:
-            continue  # rien de nouveau
-        nouvelles.append({"horodatage": maintenant.isoformat(timespec="seconds"), "match_id": p["match_id"],
-                          "date_match": p["date"], "modele": p["modele"], "version": VERSION_MODELE,
-                          "p": probas, "scores": p.get("scores", [])[:3]})
+        p_modele = [round(x, 4) for x in p["p_modele"]] if p.get("p_modele") is not None else None
+        if prec and prec["p"] == probas and prec.get("p_modele") == p_modele:
+            continue  # rien de nouveau (ni dans ce qui est affiché, ni dans la prévision du modèle seul)
+        entree = {"horodatage": maintenant.isoformat(timespec="seconds"), "match_id": p["match_id"],
+                  "date_match": p["date"], "modele": p["modele"], "version": VERSION_MODELE,
+                  "p": probas, "scores": p.get("scores", [])[:3]}
+        if p.get("p_modele") is not None:
+            # Probabilités affichées tirées des cotes : on garde aussi celles du modèle seul, seules évaluées.
+            entree.update({"source": p.get("source", "cotes"), "p_modele": p_modele})
+        nouvelles.append(entree)
     if nouvelles:
         chemin = chemin_journal(cid, racine)
         chemin.parent.mkdir(parents=True, exist_ok=True)
@@ -84,18 +89,21 @@ def periodes_modeles(journal: list[dict]) -> list[dict]:
 def evaluer(journal: list[dict], matchs: pd.DataFrame) -> dict:
     ret = retenues(journal)
     joues = set(matchs.loc[matchs["statut"] == "joue", "match_id"])
-    en_attente = sorted([e for m, e in ret.items() if m not in joues], key=lambda e: e["date_match"])
+    en_attente = sorted([{**e, "p": e.get("p_modele", e["p"])} for m, e in ret.items() if m not in joues],
+                        key=lambda e: e["date_match"])
     j = matchs[(matchs["statut"] == "joue") & matchs["match_id"].isin(ret)].copy()
     if j.empty:
         return {"n_predictions": len(journal), "n_evaluees": 0, "liste": [], "en_attente": en_attente,
                 "premiere": journal[0]["horodatage"] if journal else None, "modeles": periodes_modeles(journal)}
-    p = np.array([ret[m]["p"] for m in j["match_id"]])
+    # Le journal évalue notre modèle : quand les probabilités affichées venaient des cotes, on prend « p_modele ».
+    p = np.array([ret[m].get("p_modele", ret[m]["p"]) for m in j["match_id"]])
     p = p / p.sum(axis=1, keepdims=True)
     y = mt.issue_index(j["buts_dom"], j["buts_ext"])
     marche = mt.probas_cotes(j["cote_dom"], j["cote_nul"], j["cote_ext"])
     ok = ~np.isnan(marche).any(axis=1)
     rps = mt.rps(p, y)
-    liste = [{"match_id": m, "horodatage": ret[m]["horodatage"], "p": ret[m]["p"], "modele": ret[m]["modele"],
+    liste = [{"match_id": m, "horodatage": ret[m]["horodatage"], "p": ret[m].get("p_modele", ret[m]["p"]),
+              "modele": ret[m]["modele"],
               "issue": ["dom", "nul", "ext"][int(yy)], "rps": float(r)} for m, yy, r in zip(j["match_id"], y, rps)]
     return {"n_predictions": len(journal), "n_evaluees": int(len(j)),
             "modele": mt.resume(p, y), "marche": mt.resume(marche[ok], y[ok]) if ok.any() else None,

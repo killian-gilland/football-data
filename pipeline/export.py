@@ -17,7 +17,6 @@ import pandas as pd
 from scipy.stats import poisson
 
 from . import backtest as bt
-from . import cotes as cotes_mod
 from . import historique as hist
 from . import joueurs as joueurs_mod
 from . import occasions as occ_mod
@@ -138,7 +137,19 @@ def construire(comp: Competition, matchs: pd.DataFrame, rapport: dict, alertes: 
             previsions.append({"match_id": r.match_id, "date": r.date.strftime("%Y-%m-%d"),
                                "modele": "dixon_coles", "p": [float(x) for x in p_sel[i]],
                                "scores": dc.scores_probables(m, 5), "lambda": [float(ld[i]), float(le[i])]})
+        # Cotes disponibles (quelques jours avant le match) : elles prévoient mieux que notre modèle
+        # (backtest 2012-13 à 2025-26 : RPS 0,2003 contre 0,2059), elles remplacent donc ses probabilités.
+        # La prévision du modèle seul reste dans « p_modele » : c'est elle que le journal évalue.
+        p_cotes = mt.probas_cotes(a_venir["cote_dom"], a_venir["cote_nul"], a_venir["cote_ext"])
+        for i, prev in enumerate(previsions):
+            if np.isnan(p_cotes[i]).any():
+                continue
+            l_d, l_e = dc.lambdas_depuis_probas(p_cotes[i], modele_dc.rho, depart=(ld[i], le[i]))
+            m = dc.matrice_scores(l_d, l_e, modele_dc.rho)
+            prev.update({"p_modele": prev["p"], "p": [float(x) for x in p_cotes[i]], "source": "cotes",
+                         "scores": dc.scores_probables(m, 5), "lambda": [l_d, l_e]})
     prev_par_id = {p["match_id"]: p for p in previsions}
+    lambdas_cotes = {p["match_id"]: tuple(p["lambda"]) for p in previsions if p.get("source") == "cotes"}
 
     # ---------- Simulation Monte-Carlo ----------
     bt_sim = ({"sigma_retenu": archive["sigma"]} if est_archive
@@ -150,9 +161,9 @@ def construire(comp: Competition, matchs: pd.DataFrame, rapport: dict, alertes: 
         suivis = list(a_venir.loc[a_venir["journee"] <= j0 + 1, "match_id"])
     # Saison terminée : plus rien à simuler, la « simulation » se réduit au classement final.
     simulation = sim_mod.simuler(cur, modele_dc, fmt, n_sims=200 if est_archive else 10000,
-                                 sigma=bt_sim["sigma_retenu"], suivis=suivis)
+                                 sigma=bt_sim["sigma_retenu"], suivis=suivis, lambdas_imposes=lambdas_cotes)
     chances = sim_mod.evolution_chances(matchs, comp, s, sigma=bt_sim["sigma_retenu"],
-                                        n_sims=2000 if est_archive else 4000)
+                                        n_sims=2000 if est_archive else 4000, lambdas_imposes=lambdas_cotes)
     # Note de force au fil des journées (écart de buts attendu par match contre une équipe moyenne, terrain neutre)
     serie_note = {x["equipe"]: x["note"] for x in chances["equipes"]}
 
@@ -168,7 +179,7 @@ def construire(comp: Competition, matchs: pd.DataFrame, rapport: dict, alertes: 
         io_validation = io_mod.pouvoir_predictif(v_all, modele_io, saisons_app) if modele_io else None
 
     # ---------- Classement attendu ----------
-    attendu = {e: {"equipe": e, "points": 0.0, "points_io": None, "points_marche": None, "points_modele": 0.0}
+    attendu = {e: {"equipe": e, "points": 0.0, "points_io": None, "points_modele": 0.0}
                for e in equipes_cur}
     for e in equipes_cur:
         attendu[e]["points"] = int(table.set_index("equipe").loc[e, "pts"])
@@ -180,9 +191,6 @@ def construire(comp: Competition, matchs: pd.DataFrame, rapport: dict, alertes: 
             xd, xe = _points_attendus_poisson(io_d, io_e, bareme)
             for e in equipes_cur:
                 attendu[e]["points_io"] = float(xd[(st["dom"] == e).to_numpy()].sum() + xe[(st["ext"] == e).to_numpy()].sum())
-    if enrichi:
-        for r in cotes_mod.equipes_vs_marche(cur, bareme):
-            attendu[r["equipe"]]["points_marche"] = r["points_attendus_marche"]
     if principal and len(pred_cur):
         p = bt.probas(pred_cur.reset_index(), principal)
         pc = pred_cur.reset_index()
@@ -192,7 +200,6 @@ def construire(comp: Competition, matchs: pd.DataFrame, rapport: dict, alertes: 
             attendu[e]["points_modele"] = float(xd[(pc["dom"] == e).to_numpy()].sum() + xe[(pc["ext"] == e).to_numpy()].sum())
     for a in attendu.values():
         a["ecart_io"] = a["points"] - a["points_io"] if a["points_io"] is not None else None
-        a["ecart_marche"] = a["points"] - a["points_marche"] if a["points_marche"] is not None else None
         a["ecart_modele"] = a["points"] - a["points_modele"]
 
     # ---------- Calendrier restant ----------
@@ -229,11 +236,11 @@ def construire(comp: Competition, matchs: pd.DataFrame, rapport: dict, alertes: 
         if mid in retenues and mid not in prev_par_id:
             e = retenues[mid]
             return {"type": "direct", "horodatage": e["horodatage"], "modele": e["modele"], "p": e["p"],
-                    "scores": e.get("scores", [])}
+                    "scores": e.get("scores", []), "source": e.get("source")}
         if mid in prev_par_id:
             p = prev_par_id[mid]
             return {"type": "prevision", "modele": p["modele"], "p": p["p"], "scores": p["scores"],
-                    "lambda": p["lambda"]}
+                    "lambda": p["lambda"], "source": p.get("source")}
         if mid in pred_cur.index and principal:
             r = pred_cur.loc[mid]
             m = dc.matrice_scores(r["lambda_dom"], r["lambda_ext"], modele_dc.rho)
@@ -262,16 +269,12 @@ def construire(comp: Competition, matchs: pd.DataFrame, rapport: dict, alertes: 
             if modele_io is not None:
                 stats["io"] = [float(modele_io.io([r.tirs_dom], [r.cadres_dom])[0]),
                                float(modele_io.io([r.tirs_ext], [r.cadres_ext])[0])]
-        cote = None
-        if enrichi and not pd.isna(r.cote_dom):
-            cote = {"cotes": [r.cote_dom, r.cote_nul, r.cote_ext],
-                    "p": mt.probas_cotes([r.cote_dom], [r.cote_nul], [r.cote_ext])[0].tolist()}
         liste_matchs.append({
             "id": r.match_id, "journee": _num(r.journee), "date": r.date, "heure": r.heure or None,
             "dom": r.dom, "ext": r.ext, "statut": r.statut,
             "score": [int(r.buts_dom), int(r.buts_ext)] if r.statut == "joue" else None,
             "mi_temps": [int(r.mt_dom), int(r.mt_ext)] if r.statut == "joue" and not pd.isna(r.mt_dom) else None,
-            "stats": stats, "marche": cote, "prediction": prediction_match(r.match_id),
+            "stats": stats, "prediction": prediction_match(r.match_id),
             "confrontations": h2h(r.dom, r.ext), "source": r.source,
         })
 
@@ -486,13 +489,6 @@ def _temps_forts(table, v_cur, simulation, attendu, cur, ref, bareme, enrichi) -
                    "texte": f"{ref.court(sur['equipe'])} compte {_fr(sur['ecart_io'])} points de plus que ce que valent ses occasions."})
         tf.append({"type": "sousperformance", "equipe": sous["equipe"],
                    "texte": f"{ref.court(sous['equipe'])} compte {_fr(-sous['ecart_io'])} points de moins que ce que valent ses occasions."})
-    if enrichi:
-        sp = cotes_mod.surprises(cur, 1)
-        if sp:
-            x = sp[0]
-            tf.append({"type": "surprise", "match_id": x["match_id"],
-                       "texte": f"Plus grosse surprise de la saison : {ref.court(x['dom'])} {x['score']} {ref.court(x['ext'])} "
-                                f"(résultat donné à {x['proba_marche'] * 100:.0f} % par les bookmakers)."})
     return tf
 
 

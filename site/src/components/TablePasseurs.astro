@@ -2,6 +2,7 @@
 // Tableau des passeurs (page Joueurs > Passeurs), déjà trié. Rang partagé à égalité de passes, sauf quand le
 // classement officiel départage (rang_passeur) ; ✓ sur les chiffres officiels.
 import Club from "./Club.astro";
+import PhotoJoueur from "./PhotoJoueur.astro";
 
 const { ctx, liste, id, max } = Astro.props;
 const devant = (x, j) => x.passes > j.passes || (x.passes === j.passes && (x.rang_passeur ?? 999) < (j.rang_passeur ?? 999));
@@ -25,8 +26,11 @@ const clubJ = (j) => (j.equipe ? ctx.court(j.equipe) : j.equipe_nom);
         <tr>
           <td class="g rang" data-v={rangs[i]}>{i > 0 && rangs[i] === rangs[i - 1] ? "" : rangs[i]}</td>
           <td class="g joueur">
-            <span class="j-nom">{j.nom}{j.passes_officielles && <span class="tres-discret" data-tip="Classement officiel|Chiffre de la LFP, repris de Wikipédia"> ✓</span>}</span>
-            <span class="j-club-mobile">{clubJ(j)}</span>
+            <PhotoJoueur ctx={ctx} j={j} />
+            <span class="j-texte">
+              <span class="j-nom">{j.nom}{j.passes_officielles && <span class="tres-discret" data-tip="Classement officiel|Chiffre de la LFP, repris de Wikipédia"> ✓</span>}</span>
+              <span class="j-club-mobile">{clubJ(j)}</span>
+            </span>
           </td>
           <td class="equipe cache-mobile">{j.equipe ? <a href={ctx.lienEquipe(j.equipe)}><Club id={j.equipe} ctx={ctx} /></a> : j.equipe_nom}</td>
           <td class="g cache-mobile"><span class="piste3"><span class="b3" style={`height:10px;width:${(j.passes / max * 100).toFixed(1)}%;--c:var(--ext);--i:${Math.min(i, 12)}`} data-tip={`${j.nom}|${j.passes} passe${j.passes > 1 ? "s" : ""} décisive${j.passes > 1 ? "s" : ""}|${j.buts ? `et ${j.buts} but${j.buts > 1 ? "s" : ""}` : "aucun but"}`}></span></span></td>

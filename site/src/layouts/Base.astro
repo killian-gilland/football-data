@@ -8,6 +8,7 @@ import "@fontsource/barlow/latin-600";
 import "@fontsource/barlow/latin-700";
 import "../styles/global.css";
 import { competitions, lire } from "../lib/donnees.js";
+import Chatbot from "../components/Chatbot.astro";
 
 // ctx (facultatif) : contexte de la page, qui dit si l'on regarde une saison terminée.
 // sousPage : sous-page de la rubrique active (Joueurs : « buteurs » ou « passeurs »), gardée au changement de saison.
@@ -194,5 +195,6 @@ if (urlDirect && comp && !archive) {
       document.addEventListener("pointermove", (e) => { if (!tip.hidden) placer(e); });
       document.addEventListener("scroll", () => (tip.hidden = true), { passive: true });
     </script>
+    {s && <Chatbot />}
   </body>
 </html>

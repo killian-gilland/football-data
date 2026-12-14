@@ -1,0 +1,15 @@
+---
+// Une page par journée de la saison en cours.
+import Journee from "../../../vues/Journee.astro";
+import { competitions, contexte } from "../../../lib/donnees.js";
+import { journeesDe } from "../../../lib/journee.js";
+
+export function getStaticPaths() {
+  return competitions().flatMap((m) => {
+    const ctx = contexte(m.competition.slug);
+    return journeesDe(ctx.matchs).map((j) => ({ params: { competition: m.competition.slug, journee: String(j) } }));
+  });
+}
+const { competition, journee } = Astro.params;
+---
+<Journee ctx={contexte(competition)} journee={journee} />

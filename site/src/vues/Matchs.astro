@@ -1,7 +1,7 @@
 ---
 import Base from "../layouts/Base.astro";
 import ListeMatchs from "../components/ListeMatchs.astro";
-import { chemins, contexte } from "../lib/donnees.js";
+import { chemins, contexte, fmt } from "../lib/donnees.js";
 
 const { ctx } = Astro.props;
 const { meta } = ctx;
@@ -39,7 +39,8 @@ const ordre = ctx.archive ? journees : [courante, ...journees.filter((j) => j > 
     <section class="section" id={`j${j}`}>
       <header>
         {!ctx.archive && <span class="sur-titre">{j === courante ? "Journée en cours" : j > courante ? "À venir" : "Jouée"}</span>}
-        <h2>{j ? `${j}e journée` : "Matchs"}</h2>
+        <h2>{j ? <a href={`${ctx.prefixe}/journees/${j}/`}>{fmt.ordinal(j)} journée</a> : "Matchs"}</h2>
+        {j > 0 && <a class="lien-suite" href={`${ctx.prefixe}/journees/${j}/`}>{parJournee.get(j).some((m) => m.statut === "joue") ? "Bilan et classement" : "Enjeux et probabilités"} de la journée →</a>}
       </header>
       <ListeMatchs matchs={parJournee.get(j)} ctx={ctx} />
     </section>

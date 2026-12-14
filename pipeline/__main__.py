@@ -12,7 +12,7 @@ import sys
 import time
 from datetime import datetime, timezone
 
-from . import archives, export, joueurs as joueurs_mod, logos as logos_mod, predictions, stockage
+from . import archives, export, joueurs as joueurs_mod, logos as logos_mod, photos as photos_mod, predictions, stockage
 from .config import DOSSIER_DONNEES, charger_competitions, charger_referentiel
 from .ingestion import ErreurIngestion, ingerer
 from .referentiel import Referentiel
@@ -75,6 +75,15 @@ def executer(cid: str, hors_ligne: bool = False) -> int:
     sortie.fichiers["meta.json"]["saisons_archives"] = bilan["saisons"]
     print(f"Saisons passées : {len(bilan['saisons'])} ({len(bilan['calculees'])} recalculée(s), "
           f"{bilan['en_cache']} en cache) en {time.time() - t_arch:.0f} s")
+    # Photos des joueurs de toutes les saisons affichées (table séparée : n'entre pas dans le cache des archives)
+    tous_joueurs = [j for nom, f in sortie.fichiers.items() if nom.endswith("joueurs.json") and f
+                    for j in f.get("joueurs", [])]
+    photos, alertes_photos = photos_mod.mettre_a_jour(comp, tous_joueurs, hors_ligne)
+    for a in alertes_photos:
+        print(f"[alerte] {a}")
+    if photos is not None:
+        sortie.fichiers["photos.json"] = photos
+        print(f"Photos : {len(photos)} joueur(s) sur {len({photos_mod.cle(j) for j in tous_joueurs})}")
     dossier = export.ecrire(cid, sortie.fichiers)
     ajoutees = predictions.enregistrer(cid, sortie.previsions, maintenant)
     print(f"Export : {len(sortie.fichiers)} fichiers dans {dossier}")

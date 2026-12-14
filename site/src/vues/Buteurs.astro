@@ -4,6 +4,8 @@
 import Base from "../layouts/Base.astro";
 import Club from "../components/Club.astro";
 import OngletsJoueurs from "../components/OngletsJoueurs.astro";
+import PhotoJoueur from "../components/PhotoJoueur.astro";
+import CreditsPhotos from "../components/CreditsPhotos.astro";
 import { competitions, contexte, fmt, lire } from "../lib/donnees.js";
 
 const { ctx } = Astro.props;
@@ -47,12 +49,14 @@ const nomsTop = (liste) => liste.filter((j) => j.buts === liste[0]?.buts && j.pe
     <OngletsJoueurs ctx={ctx} actif="buteurs" />
     {buteur && (
       <div class="affichage">
-        <div>
+        <div class="avec-photo">
+          <PhotoJoueur ctx={ctx} j={buteur} taille={64} />
           <span class="etiquette">{nomsTop(js).length > 1 ? "Meilleurs buteurs" : "Meilleur buteur"}</span>
           <span class="valeur" data-compteur>{buteur.buts} <small>buts</small></span>
           <span class="detail">{nomsTop(js).map((j) => `${j.nom} (${clubJ(j)})`).join(", ")}</span>
         </div>
-        <div>
+        <div class="avec-photo">
+          <PhotoJoueur ctx={ctx} j={decisif} taille={64} />
           <span class="etiquette">Le plus décisif</span>
           <span class="valeur" data-compteur>{decisifs(decisif)} <small>buts + passes</small></span>
           <span class="detail">{decisif.nom} ({clubJ(decisif)})</span>
@@ -85,8 +89,11 @@ const nomsTop = (liste) => liste.filter((j) => j.buts === liste[0]?.buts && j.pe
               <tr>
                 <td class="g rang" data-v={rangs[i]}>{i > 0 && rangs[i] === rangs[i - 1] ? "" : rangs[i]}</td>
                 <td class="g joueur">
-                  <span class="j-nom">{j.nom}</span>
-                  <span class="j-club-mobile">{clubJ(j)}</span>
+                  <PhotoJoueur ctx={ctx} j={j} />
+                  <span class="j-texte">
+                    <span class="j-nom">{j.nom}</span>
+                    <span class="j-club-mobile">{clubJ(j)}</span>
+                  </span>
                 </td>
                 <td class="equipe cache-mobile">{j.equipe ? <a href={ctx.lienEquipe(j.equipe)}><Club id={j.equipe} ctx={ctx} /></a> : j.equipe_nom}</td>
                 <td>{j.matchs ?? "—"}</td>
@@ -133,6 +140,7 @@ const nomsTop = (liste) => liste.filter((j) => j.buts === liste[0]?.buts && j.pe
   <p class="tres-discret">
     Source : football-data.org, mise à jour avec le reste du site. * Chiffre corrigé à la main d'après le décompte officiel de la LFP, quand notre source en diffère.
   </p>
+  <CreditsPhotos ctx={ctx} joueurs={[buteur, decisif, ...js].filter(Boolean)} />
   <script>
     import "../scripts/deplier.js";
   </script>

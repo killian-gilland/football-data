@@ -17,6 +17,8 @@ competitions:
     # Logos des clubs (propriété des clubs, affichés pour identification ; retrait sur simple demande).
     # Passer à false retire tous les logos du site au déploiement suivant.
     logos: true
+    # Photos des joueurs : Wikimedia Commons (licences libres), via Wikidata. Passer à false les retire du site.
+    photos: true
     sources:
       football_data_couk:
         division: F1

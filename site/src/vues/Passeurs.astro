@@ -5,6 +5,8 @@
 import Base from "../layouts/Base.astro";
 import OngletsJoueurs from "../components/OngletsJoueurs.astro";
 import TablePasseurs from "../components/TablePasseurs.astro";
+import PhotoJoueur from "../components/PhotoJoueur.astro";
+import CreditsPhotos from "../components/CreditsPhotos.astro";
 
 const { ctx } = Astro.props;
 const { meta } = ctx;
@@ -43,12 +45,14 @@ const NB_VISIBLES = 10;  // top 10 affiché, le reste avec « Afficher plus » (
     <OngletsJoueurs ctx={ctx} actif="passeurs" />
     {premier && (
       <div class="affichage">
-        <div>
+        <div class="avec-photo">
+          <PhotoJoueur ctx={ctx} j={premier} taille={64} />
           <span class="etiquette">Meilleur passeur</span>
           <span class="valeur" data-compteur>{premier.passes} <small>passes</small></span>
           <span class="detail">{premier.nom} ({clubJ(premier)})</span>
         </div>
-        <div>
+        <div class="avec-photo">
+          <PhotoJoueur ctx={ctx} j={decisif} taille={64} />
           <span class="etiquette">Le plus décisif</span>
           <span class="valeur" data-compteur>{decisifs(decisif)} <small>buts + passes</small></span>
           <span class="detail">{decisif.nom} ({clubJ(decisif)})</span>
@@ -83,6 +87,7 @@ const NB_VISIBLES = 10;  // top 10 affiché, le reste avec « Afficher plus » (
       ? <>Classement officiel : classement des passeurs de la LFP tel que recopié dans l'article « <a href={src.url} target="_blank" rel="noopener">{src.titre}</a> » de Wikipédia (licence <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr" target="_blank" rel="noopener">CC BY-SA 4.0</a>), qui peut avoir un ou deux jours de retard après une journée. Au-delà : football-data.org, dont le décompte peut différer de celui de la LFP.</>
       : <>Source : football-data.org, mise à jour avec le reste du site.</>}
   </p>
+  <CreditsPhotos ctx={ctx} joueurs={[premier, decisif, ...passeurs].filter(Boolean)} />
   <script>
     import "../scripts/deplier.js";
   </script>

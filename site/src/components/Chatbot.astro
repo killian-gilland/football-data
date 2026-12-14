@@ -1,0 +1,131 @@
+---
+// Bulle de discussion (toutes les pages) : pose une question sur les données du site au Worker /api/chat.
+// La conversation est gardée dans l'onglet (sessionStorage) et envoyée avec chaque question (6 derniers messages).
+---
+<div class="chatbot" data-chatbot>
+  <button class="chatbot-bouton" type="button" aria-expanded="false" aria-controls="chatbot-panneau" data-ouvrir>
+    <span aria-hidden="true">💬</span> Une question ?
+  </button>
+  <section class="chatbot-panneau" id="chatbot-panneau" hidden aria-label="Assistant du site">
+    <header class="chatbot-tete">
+      <div>
+        <b>Assistant Ligue 1</b>
+        <span class="tres-discret">Répond à partir des données du site · IA, peut se tromper</span>
+      </div>
+      <button type="button" class="chatbot-fermer" aria-label="Fermer" data-fermer>✕</button>
+    </header>
+    <div class="chatbot-fil" data-fil aria-live="polite">
+      <p class="chatbot-msg assistant">Bonjour ! Pose-moi une question sur la Ligue 1 : classement, matchs, prévisions, buteurs, occasions, saisons passées depuis 1993…</p>
+      <div class="chatbot-exemples" data-exemples>
+        <button type="button">Qui peut encore être champion ?</button>
+        <button type="button">Quel est le prochain match de l'OM ?</button>
+        <button type="button">Qui était champion en 2010-11 ?</button>
+      </div>
+    </div>
+    <form class="chatbot-saisie" data-formulaire>
+      <input type="text" name="question" maxlength="400" placeholder="Ta question…" autocomplete="off" aria-label="Ta question" required />
+      <button type="submit">Envoyer</button>
+    </form>
+  </section>
+</div>
+
+<style is:global>
+  .chatbot { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: max(16px, env(safe-area-inset-bottom, 0px)); z-index: 50; font-size: var(--t-s); }
+  .chatbot-bouton { display: inline-flex; gap: 6px; align-items: center; padding: 10px 16px; border-radius: 999px; border: 1px solid var(--projecteur); background: var(--projecteur); color: #0a0e13; font: 700 var(--t-s)/1 var(--f-texte); cursor: pointer; box-shadow: 0 6px 18px rgb(0 0 0 / 0.35); }
+  .chatbot-panneau { position: absolute; right: 0; bottom: 0; width: min(380px, calc(100vw - 32px)); height: min(560px, calc(100vh - 32px)); display: flex; flex-direction: column; background: var(--papier); border: 1px solid var(--trait-fort); border-radius: var(--rayon); box-shadow: 0 12px 40px rgb(0 0 0 / 0.5); overflow: hidden; }
+  .chatbot-panneau[hidden] { display: none; }
+  .chatbot-tete { display: flex; justify-content: space-between; align-items: start; gap: 8px; padding: 10px 12px; background: var(--gazon); border-bottom: 1px solid var(--gazon-2); color: var(--sur-gazon); }
+  .chatbot-tete div { display: grid; gap: 2px; }
+  .chatbot-fermer { background: none; border: 0; color: var(--sur-gazon-2); font-size: 1rem; cursor: pointer; padding: 2px 4px; }
+  .chatbot-fil { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .chatbot-msg { margin: 0; padding: 8px 10px; border-radius: 10px; max-width: 88%; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .chatbot-msg.assistant { align-self: flex-start; background: var(--papier-2); color: var(--encre); }
+  .chatbot-msg.utilisateur { align-self: flex-end; background: var(--projecteur); color: #0a0e13; }
+  .chatbot-msg.erreur { align-self: flex-start; color: var(--mauvais-texte); background: none; border: 1px solid var(--trait-fort); }
+  .chatbot-msg.attente { color: var(--encre-3); }
+  .chatbot-msg a { color: var(--lien); }
+  .chatbot-exemples { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chatbot-exemples button { padding: 5px 10px; border-radius: 999px; border: 1px solid var(--trait-fort); background: none; color: var(--encre-2); font: inherit; cursor: pointer; text-align: left; }
+  .chatbot-exemples button:hover { border-color: var(--projecteur); color: var(--encre); }
+  .chatbot-saisie { display: flex; gap: 6px; padding: 10px; border-top: 1px solid var(--trait); }
+  .chatbot-saisie input { flex: 1; min-width: 0; padding: 9px 10px; border-radius: var(--rayon); border: 1px solid var(--trait-fort); background: var(--craie); color: var(--encre); font: inherit; }
+  .chatbot-saisie button { padding: 9px 12px; border-radius: var(--rayon); border: 0; background: var(--projecteur); color: #0a0e13; font: 700 var(--t-s)/1 var(--f-texte); cursor: pointer; }
+  .chatbot-saisie button:disabled { opacity: 0.5; cursor: wait; }
+</style>
+
+<script>
+  const racine = document.querySelector("[data-chatbot]");
+  if (racine) {
+    const panneau = racine.querySelector(".chatbot-panneau");
+    const ouvrir = racine.querySelector("[data-ouvrir]");
+    const fil = racine.querySelector("[data-fil]");
+    const formulaire = racine.querySelector("[data-formulaire]");
+    const champ = formulaire.querySelector("input");
+    const envoyer = formulaire.querySelector("button");
+    const CLE = "chatbot-historique";
+    let historique = [];
+    try { historique = JSON.parse(sessionStorage.getItem(CLE) || "[]"); } catch { historique = []; }
+
+    // Liens vers les pages du site cités dans les réponses (chemins commençant par /) : rendus cliquables
+    const ajouter = (texte, classe) => {
+      const p = document.createElement("p");
+      p.className = `chatbot-msg ${classe}`;
+      for (const morceau of texte.split(/(\/[a-z0-9-]+(?:\/[a-z0-9-]+)*\/)/g)) {
+        if (/^\/[a-z0-9-]+(\/[a-z0-9-]+)*\/$/.test(morceau)) {
+          const a = document.createElement("a");
+          a.href = morceau; a.textContent = morceau;
+          p.append(a);
+        } else p.append(document.createTextNode(morceau));
+      }
+      fil.append(p);
+      fil.scrollTop = fil.scrollHeight;
+      return p;
+    };
+    for (const m of historique) ajouter(m.content, m.role === "user" ? "utilisateur" : "assistant");
+
+    const basculer = (ouvert) => {
+      panneau.hidden = !ouvert;
+      ouvrir.hidden = ouvert;
+      ouvrir.setAttribute("aria-expanded", String(ouvert));
+      if (ouvert) champ.focus();
+    };
+    ouvrir.addEventListener("click", () => basculer(true));
+    racine.querySelector("[data-fermer]").addEventListener("click", () => basculer(false));
+
+    const poser = async (question) => {
+      racine.querySelector("[data-exemples]")?.remove();
+      ajouter(question, "utilisateur");
+      const attente = ajouter("…", "assistant attente");
+      envoyer.disabled = true;
+      try {
+        const r = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question, historique: historique.slice(-6) }),
+        });
+        const d = await r.json().catch(() => ({ erreur: "Réponse illisible du serveur." }));
+        attente.remove();
+        if (d.reponse) {
+          ajouter(d.reponse, "assistant");
+          historique.push({ role: "user", content: question }, { role: "assistant", content: d.reponse });
+          historique = historique.slice(-12);
+          try { sessionStorage.setItem(CLE, JSON.stringify(historique)); } catch { /* stockage indisponible */ }
+        } else ajouter(d.erreur ?? "Le chatbot est indisponible.", "erreur");
+      } catch {
+        attente.remove();
+        ajouter("Impossible de joindre le chatbot. Vérifie ta connexion.", "erreur");
+      } finally {
+        envoyer.disabled = false;
+        champ.focus();
+      }
+    };
+    formulaire.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const q = champ.value.trim();
+      if (!q || envoyer.disabled) return;
+      champ.value = "";
+      poser(q);
+    });
+    racine.querySelectorAll("[data-exemples] button").forEach((b) => b.addEventListener("click", () => poser(b.textContent)));
+  }
+</script>

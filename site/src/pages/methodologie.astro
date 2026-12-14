@@ -65,7 +65,9 @@ const alertes = q.controles.filter((c) => !c.ok);
     divisé par deux en {fmt.ent(Math.log(2) / pd.xi)} jours environ, fenêtre de {Math.round(pd.fenetre_jours / 365)} ans).
     Une légère régularisation évite les valeurs extrêmes ; les promus sont tirés vers le niveau moyen des équipes
     reléguées tant qu'ils ont peu joué. Ce modèle donne les probabilités de chaque match, les scores les plus probables
-    et sert aux simulations.
+    et sert aux simulations. Quand les cotes d'un match à venir sont publiées, quelques jours avant, ses probabilités
+    sont tirées des cotes, qui prévoient mieux (voir le backtest), et les scores probables sont recalculés pour
+    rester cohérents avec elles.
   </p>
   <p class="discret">
     Jusqu'au 1er décembre 2026, les probabilités affichées étaient la moyenne de ce modèle et d'un modèle Elo. Sur le
@@ -135,7 +137,7 @@ const alertes = q.controles.filter((c) => !c.ok);
 
   <h2>9. Journal public des prédictions</h2>
   <p>
-    Chaque jour, les probabilités des matchs à venir sont horodatées et ajoutées à un journal en ajout seul, versionné
+    Chaque jour, les probabilités de notre modèle pour les matchs à venir sont horodatées et ajoutées à un journal en ajout seul, versionné
     avec Git : une prédiction publiée ne peut plus être modifiée. Les matchs joués avant l'ouverture du journal sont
     affichés avec une « rétro-prédiction », calculée sans connaître le résultat et signalée comme telle.
   </p>

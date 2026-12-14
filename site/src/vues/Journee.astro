@@ -1,0 +1,212 @@
+---
+// Page d'une journée : avant, le match à suivre et ce qui se joue ; après, le bilan (surprises, buts,
+// réussite des prévisions) et le classement à l'issue de la journée avec les mouvements.
+import Base from "../layouts/Base.astro";
+import ListeMatchs from "../components/ListeMatchs.astro";
+import ProbaBarre from "../components/ProbaBarre.astro";
+import Club from "../components/Club.astro";
+import { fmt, principalEnjeu, phraseEnjeu, LIBELLES_ZONES } from "../lib/donnees.js";
+import { bilanJournee, classementApres, journeesDe } from "../lib/journee.js";
+
+const { ctx, journee } = Astro.props;
+const { meta } = ctx;
+const j = Number(journee);
+const journees = journeesDe(ctx.matchs);
+const idx = journees.indexOf(j);
+const prec = journees[idx - 1];
+const suiv = journees[idx + 1];
+const matchs = ctx.matchs.filter((m) => Math.round(m.journee ?? 0) === j);
+const joues = matchs.filter((m) => m.statut === "joue");
+const aVenir = matchs.filter((m) => m.statut !== "joue");
+const dates = matchs.map((m) => m.date).sort();
+const periode = dates.length
+  ? dates[0] === dates.at(-1) ? fmt.dateLongue(dates[0]) : `du ${fmt.dateLongue(dates[0])} au ${fmt.dateLongue(dates.at(-1))}`
+  : "";
+const etat = !joues.length ? "à venir" : aVenir.length ? "en cours" : "jouée";
+
+// Avant / pendant : enjeux (saison en cours seulement : la simulation ne porte que sur elle)
+const enjeux = aVenir
+  .map((m) => ({ m, e: ctx.enjeux[m.id], p: principalEnjeu(ctx.enjeux[m.id], m) }))
+  .filter((x) => x.e && x.p)
+  .sort((a, b) => b.e.importance - a.e.importance);
+const phare = enjeux[0]?.m;
+const avecProba = aVenir.filter((m) => m.prediction?.p);
+const favori = avecProba.length
+  ? avecProba.map((m) => {
+      const [pd, , pe] = m.prediction.p;
+      return pd >= pe ? { m, equipe: m.dom, p: pd } : { m, equipe: m.ext, p: pe };
+    }).sort((a, b) => b.p - a.p)[0]
+  : null;
+const serre = avecProba.length ? [...avecProba].sort((a, b) => Math.max(...a.prediction.p) - Math.max(...b.prediction.p))[0] : null;
+
+// Après : bilan et classement
+const bilan = joues.length ? bilanJournee(joues, ctx.matchs.filter((m) => m.statut === "joue"), ctx.court) : null;
+// Réussite du modèle sur toutes les saisons testées (backtest), pour situer celle de la journée
+const reussiteGlobale = ctx.lireGlobal("backtest.json")?.global?.dixon_coles?.precision ?? null;
+const evolution = ctx.lire("evolution.json");
+const classement = joues.length ? classementApres(evolution, j) : null;
+const resultatDe = {};
+for (const m of joues) {
+  const [a, b] = m.score;
+  resultatDe[m.dom] = { m, r: a > b ? "V" : a === b ? "N" : "D", score: `${a}-${b}`, adv: m.ext, dom: true };
+  resultatDe[m.ext] = { m, r: b > a ? "V" : a === b ? "N" : "D", score: `${b}-${a}`, adv: m.dom, dom: false };
+}
+const zoneDe = {};
+for (const z of meta.zones ?? []) for (const pos of z.positions ?? []) zoneDe[pos] = z.code;
+const rangAvant = classementApres(evolution, prec)?.rangDe ?? {};
+const base = ctx.prefixe;
+---
+<Base ctx={ctx}
+  titre={`${fmt.ordinal(j)} journée de ${meta.competition.nom} ${meta.saison}`}
+  description={`${fmt.ordinal(j)} journée de ${meta.competition.nom} ${meta.saison} : ${etat === "à venir" ? "matchs, probabilités et enjeux" : "résultats, surprises, réussite de nos prévisions et classement après la journée"}.`}
+  slug={ctx.slug}
+  actif="matchs"
+>
+  <Fragment slot="tete">
+    <div style="display:grid;gap:6px">
+      <span class="sur-titre">{meta.competition.nom} · {meta.saison} · Journée {etat}</span>
+      <h1>{fmt.ordinal(j)} journée</h1>
+      {periode && <p>{fmt.majuscule(periode)} · {matchs.length} matchs{joues.length > 0 && aVenir.length > 0 && ` · ${joues.length} joué${joues.length > 1 ? "s" : ""}`}</p>}
+      {meta.journees_reconstituees && <p class="note-archive">Numéros de journée reconstitués d'après l'ordre des matchs de chaque équipe : approximatifs autour des matchs reportés.</p>}
+    </div>
+    <nav class="puces" aria-label="Journées voisines">
+      {prec != null && <a class="puce" href={`${base}/journees/${prec}/`}>← J{prec}</a>}
+      <a class="puce" href={`${base}/matchs/#j${j}`}>Toutes les journées</a>
+      {suiv != null && <a class="puce" href={`${base}/journees/${suiv}/`}>J{suiv} →</a>}
+    </nav>
+  </Fragment>
+
+  {phare && (
+    <section class="section">
+      <header><span class="sur-titre" style="color:var(--projecteur)">Le match à suivre · {fmt.majuscule(fmt.dateLongue(phare.date))}{phare.heure && ` · ${phare.heure}`}</span></header>
+      <a class="match-phare" href={ctx.lienMatch(phare.id)} data-match={phare.id}>
+        <div class="mp-affiche">
+          {[["dom", 0], ["centre"], ["ext", 2]].map(([cote, k]) => {
+            if (cote === "centre") return <div class="mp-centre"><span class="score vide">VS</span><span class="heure tres-discret">{phare.heure}</span></div>;
+            const id = phare[cote];
+            return (
+              <div class={`mp-equipe ${cote}`}>
+                {ctx.logo(id) && <img class="logo-club" src={ctx.logo(id)} alt="" width="72" height="72" />}
+                <span class="mp-nom">{ctx.court(id)}</span>
+                {rangAvant[id] && <span class="tres-discret">{rangAvant[id].rang}e · {rangAvant[id].points} pts</span>}
+                {phare.prediction && <span class="mp-pct">{fmt.pct(phare.prediction.p[k])}</span>}
+              </div>
+            );
+          })}
+        </div>
+        {phare.prediction && <ProbaBarre p={phare.prediction.p} dom={ctx.court(phare.dom)} ext={ctx.court(phare.ext)} grande source="Nos probabilités" />}
+        <p class="mp-enjeu"><span class="enjeu">Ce qui se joue</span> {phraseEnjeu(enjeux[0].p, ctx.court)}</p>
+      </a>
+    </section>
+  )}
+
+  {(enjeux.length > 1 || favori) && (
+    <div class="grille-2">
+      {enjeux.length > 1 && (
+        <section class="section">
+          <header>
+            <h2>Ce qui se joue</h2>
+            <p class="discret">Pour chaque match, l'objectif de saison qui change le plus selon le résultat (d'après nos simulations).</p>
+          </header>
+          <div class="carte">
+            {enjeux.slice(0, 6).map(({ m, p }) => (
+              <p><a href={ctx.lienMatch(m.id)}><b>{ctx.court(m.dom)} – {ctx.court(m.ext)}</b></a> · {phraseEnjeu(p, ctx.court)}</p>
+            ))}
+          </div>
+        </section>
+      )}
+      {favori && (
+        <section class="section">
+          <header><h2>Les probabilités</h2></header>
+          <div class="tuiles">
+            <div>
+              <span class="tres-discret">Favori le plus net</span>
+              <b>{ctx.court(favori.equipe)} ({fmt.pct(favori.p)})</b>
+              <a class="tres-discret" href={ctx.lienMatch(favori.m.id)}>{ctx.court(favori.m.dom)} – {ctx.court(favori.m.ext)}</a>
+            </div>
+            {serre && serre.id !== favori.m.id && (
+              <div>
+                <span class="tres-discret">Match le plus indécis</span>
+                <b>{ctx.court(serre.dom)} – {ctx.court(serre.ext)}</b>
+                <span class="tres-discret">{serre.prediction.p.map((x) => fmt.pct(x)).join(" · ")}</span>
+              </div>
+            )}
+          </div>
+          <p class="tres-discret">Un favori à 60 % fait match nul ou perd 4 fois sur 10 : ce sont des probabilités, pas des certitudes.</p>
+        </section>
+      )}
+    </div>
+  )}
+
+  {bilan && (
+    <section class="section">
+      <header>
+        <h2>{aVenir.length ? "Le bilan provisoire" : "Le bilan de la journée"}</h2>
+        <p class="discret">Sur {bilan.n} match{bilan.n > 1 ? "s" : ""} joué{bilan.n > 1 ? "s" : ""}.</p>
+      </header>
+      <div class="grille-stats">
+        <div class="carte">
+          <h3>Les buts</h3>
+          <div class="tuiles">
+            <div><span class="chiffre-moyen">{bilan.buts}</span><span class="tres-discret">buts marqués</span></div>
+            <div><span class="chiffre-moyen">{fmt.num(bilan.moyenne, 2)}</span><span class="tres-discret">par match (saison : {fmt.num(bilan.moyenneSaison, 2)})</span></div>
+          </div>
+          <p class="discret">{bilan.victoiresDom} victoire{bilan.victoiresDom > 1 ? "s" : ""} à domicile, {bilan.nuls} nul{bilan.nuls > 1 ? "s" : ""}, {bilan.victoiresExt} victoire{bilan.victoiresExt > 1 ? "s" : ""} à l'extérieur.</p>
+          {bilan.large && (
+            <p class="discret">Plus large succès : <a href={ctx.lienMatch(bilan.large.id)}>{ctx.court(bilan.large.dom)} {bilan.large.score[0]}–{bilan.large.score[1]} {ctx.court(bilan.large.ext)}</a>.</p>
+          )}
+        </div>
+        {bilan.prevus > 0 && (
+          <div class="carte">
+            <h3>Nos prévisions</h3>
+            <div class="tuiles">
+              <div><span class="chiffre-moyen">{bilan.justes} / {bilan.prevus}</span><span class="tres-discret">issues les plus probables justes</span></div>
+              <div><span class="chiffre-moyen">{fmt.pct(bilan.justes / bilan.prevus)}</span><span class="tres-discret">{reussiteGlobale != null ? `en moyenne depuis 2012 : ${fmt.pct(reussiteGlobale)}` : "de réussite"}</span></div>
+            </div>
+            {bilan.surprise && (
+              <p class="discret">La surprise : <a href={ctx.lienMatch(bilan.surprise.m.id)}>{ctx.court(bilan.surprise.m.dom)} {bilan.surprise.m.score[0]}–{bilan.surprise.m.score[1]} {ctx.court(bilan.surprise.m.ext)}</a>. Nous ne donnions que {fmt.pct(bilan.surprise.p)} à {bilan.surprise.issue}.</p>
+            )}
+          </div>
+        )}
+      </div>
+    </section>
+  )}
+
+  <section class="section">
+    <header><h2>{joues.length ? "Les matchs" : "Les matchs et nos probabilités"}</h2></header>
+    <ListeMatchs matchs={matchs} ctx={ctx} />
+  </section>
+
+  {classement && (
+    <section class="section">
+      <header>
+        <h2>Le classement après la {fmt.ordinal(j)} journée</h2>
+        {aVenir.length > 0 && <p class="discret">Provisoire : {aVenir.length} match{aVenir.length > 1 ? "s" : ""} de la journée reste{aVenir.length > 1 ? "nt" : ""} à jouer.</p>}
+      </header>
+      <div class="tableau">
+        <table>
+          <thead><tr><th class="g" colspan="2">Équipe</th><th>Pts</th><th class="g">Résultat de la journée</th></tr></thead>
+          <tbody>
+            {classement.lignes.map((l) => {
+              const avant = rangAvant[l.equipe]?.rang;
+              const delta = avant ? avant - l.rang : 0;
+              const res = resultatDe[l.equipe];
+              return (
+                <tr data-equipe={l.equipe}>
+                  <td class="g rang"><span class={`zone zone-${zoneDe[l.rang] ?? "aucune"}`} title={LIBELLES_ZONES[zoneDe[l.rang]] ?? ""}></span><span class="n">{l.rang}</span>
+                    {delta !== 0 && <span class={`mouvement ${delta > 0 ? "monte" : "descend"}`} title={`${delta > 0 ? "Gagne" : "Perd"} ${Math.abs(delta)} place${Math.abs(delta) > 1 ? "s" : ""}`}>{delta > 0 ? "▲" : "▼"}{Math.abs(delta)}</span>}
+                  </td>
+                  <td class="equipe"><a href={ctx.lienEquipe(l.equipe)}><Club id={l.equipe} ctx={ctx} /></a></td>
+                  <td class="pts">{l.points}</td>
+                  <td class="g">{res
+                    ? <a href={ctx.lienMatch(res.m.id)} class={res.r === "V" ? "positif" : res.r === "D" ? "negatif" : ""}>{res.r === "V" ? "Victoire" : res.r === "N" ? "Nul" : "Défaite"} {res.score} {res.dom ? "contre" : "à"} {ctx.court(res.adv)}</a>
+                    : <span class="tres-discret">{aVenir.some((m) => m.dom === l.equipe || m.ext === l.equipe) ? "à jouer" : "pas de match"}</span>}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  )}
+</Base>

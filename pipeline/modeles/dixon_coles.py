@@ -93,6 +93,19 @@ def probas_1n2(m: np.ndarray) -> np.ndarray:
     return np.array([np.tril(m, -1).sum(), np.trace(m), np.triu(m, 1).sum()])
 
 
+def lambdas_depuis_probas(p, rho: float = 0.0, depart: tuple[float, float] = (1.4, 1.1)) -> tuple[float, float]:
+    """Buts attendus (domicile, extérieur) dont la grille de scores redonne au mieux les probabilités 1N2 `p`
+    (par exemple celles des cotes) : sert à garder des scores probables cohérents avec ces probabilités."""
+    cible = np.asarray(p, float) / np.sum(p)
+
+    def ecart(x):
+        return float(((probas_1n2(matrice_scores(float(np.exp(x[0])), float(np.exp(x[1])), rho)) - cible) ** 2).sum())
+    x0 = np.log(np.clip(np.asarray(depart, float), 0.05, 6.0))
+    sol = minimize(ecart, x0, method="Nelder-Mead", options={"xatol": 1e-6, "fatol": 1e-12, "maxiter": 400})
+    ld, le = np.exp(np.clip(sol.x, np.log(0.05), np.log(6.0)))
+    return float(ld), float(le)
+
+
 def scores_probables(m: np.ndarray, n: int = 5) -> list[dict]:
     idx = np.dstack(np.unravel_index(np.argsort(-m.ravel()), m.shape))[0][:n]
     return [{"score": f"{i}-{j}", "proba": float(m[i, j])} for i, j in idx]

@@ -59,6 +59,8 @@ export function contexte(slug, saison = null) {
   const prefixe = archive ? `/${slug}/${saison}` : `/${slug}`;
   const archives = new Set(principal.saisons_archives ?? []);
   const lienSaison = (s) => (s === principal.saison ? `/${slug}` : archives.has(s) ? `/${slug}/${s}` : null);
+  // Photos des joueurs (Wikimedia Commons) : une table pour toute la compétition, toutes saisons confondues
+  const photos = lire(cid, "photos.json") || {};
   const matchs = lireS("matchs.json") || [];
   const parId = Object.fromEntries(matchs.map((m) => [m.id, m]));
   const enjeux = archive ? {} : lireS("simulation.json")?.enjeux ?? {};
@@ -86,6 +88,8 @@ export function contexte(slug, saison = null) {
     nom: (id) => meta.equipes[id]?.nom ?? id,
     court: (id) => meta.equipes[id]?.court ?? id,
     logo: (id) => meta.equipes[id]?.logo ?? null,
+    /** Photo d'un joueur de joueurs.json ({src, auteur, licence, licence_url, page}) ou null. */
+    photo: (j) => photos[j.id != null ? String(j.id) : `nom:${j.nom}`] ?? null,
     couleur: (id) => [meta.equipes[id]?.couleur, meta.equipes[id]?.couleur2].find(lisible) ?? null,
     /** Page de l'équipe pour cette saison. */
     lienEquipe: (id) => `${prefixe}/equipes/${id}/`,
@@ -132,6 +136,8 @@ export const fmt = {
       ? new Date(iso + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })
       : "—",
   majuscule: (s) => (s ? s[0].toUpperCase() + s.slice(1) : s),
+  /** « 1re », « 2e », « 14e » (journées). */
+  ordinal: (n) => (n === 1 ? "1re" : `${n}e`),
 };
 
 export const LIBELLES_ZONES = {
