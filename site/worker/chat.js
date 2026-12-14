@@ -252,7 +252,7 @@ export function consigne(index) {
     "N'emploie un superlatif (le meilleur, le pire, le plus, le moins, 2e plus…) pour une équipe que s'il figure dans « records du championnat » sur SA PROPRE ligne du classement, ou dans la ligne « Premier / dernier » ; sinon donne simplement le chiffre.",
     "Écris en texte simple, sans mise en forme Markdown (pas d'astérisques, pas de titres).",
     "Ne conseille jamais de parier et ne dis jamais qu'un résultat est sûr : rappelle simplement qu'un favori peut perdre ou faire match nul (ne fais aucun calcul là-dessus).",
-    "Quand c'est utile, termine par la page du site concernée (chemin commençant par /).",
+    "Quand c'est utile, termine par la page du site concernée en recopiant exactement un chemin écrit après « page : » dans les DONNÉES ; n'invente jamais d'adresse.",
     "Tu ne parles que de football et des données du site ; pour toute autre demande, réponds poliment que tu ne peux aider que sur ce site.",
   ].join("\n");
 }

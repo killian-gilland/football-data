@@ -5,7 +5,7 @@ import alias from "../../worker/src/alias.json";
 import { clubsCites, consigne, contexteTexte, lireRequete, saisonsCitees, texteReponse } from "./chat.js";
 import { etatLimite, messageLimite, noterQuestion, QUESTIONS_PAR_JOUR } from "./limite.js";
 
-const MODELE = "@cf/mistralai/mistral-small-3.1-24b-instruct";
+const MODELE = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 const SLUG = "ligue-1";
 const memoire = new Map(); // données déjà lues par cette instance du Worker
 

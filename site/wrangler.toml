@@ -23,4 +23,4 @@ id = "1180d877c0054c039f8ae119fcf3ed3f"
 
 [vars]
 # Modèle du chatbot (liste et coûts : https://developers.cloudflare.com/workers-ai/platform/pricing/)
-MODELE_CHAT = "@cf/mistralai/mistral-small-3.1-24b-instruct"
+MODELE_CHAT = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
