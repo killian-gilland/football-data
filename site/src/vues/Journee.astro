@@ -79,14 +79,14 @@ const base = ctx.prefixe;
   {phare && (
     <section class="section">
       <header><span class="sur-titre" style="color:var(--projecteur)">Le match à suivre · {fmt.majuscule(fmt.dateLongue(phare.date))}{phare.heure && ` · ${phare.heure}`}</span></header>
-      <a class="match-phare" href={ctx.lienMatch(phare.id)} data-match={phare.id}>
+      <a class="match-phare" href={ctx.lienMatch(phare.id)} data-match={phare.id} style={`--c-dom:${ctx.couleur(phare.dom) ?? "var(--dom)"};--c-ext:${ctx.couleur(phare.ext) ?? "var(--ext)"}`}>
         <div class="mp-affiche">
           {[["dom", 0], ["centre"], ["ext", 2]].map(([cote, k]) => {
             if (cote === "centre") return <div class="mp-centre"><span class="score vide">VS</span><span class="heure tres-discret">{phare.heure}</span></div>;
             const id = phare[cote];
             return (
               <div class={`mp-equipe ${cote}`}>
-                {ctx.logo(id) && <img class="logo-club" src={ctx.logo(id)} alt="" width="72" height="72" />}
+                {ctx.logo(id) && <img class="logo-club" src={ctx.logo(id)} alt="" width="104" height="104" />}
                 <span class="mp-nom">{ctx.court(id)}</span>
                 {rangAvant[id] && <span class="tres-discret">{rangAvant[id].rang}e · {rangAvant[id].points} pts</span>}
                 {phare.prediction && <span class="mp-pct">{fmt.pct(phare.prediction.p[k])}</span>}

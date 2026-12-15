@@ -46,13 +46,13 @@ const NB_VISIBLES = 10;  // top 10 affiché, le reste avec « Afficher plus » (
     {premier && (
       <div class="affichage">
         <div class="avec-photo">
-          <PhotoJoueur ctx={ctx} j={premier} taille={64} />
+          <PhotoJoueur ctx={ctx} j={premier} taille={84} />
           <span class="etiquette">Meilleur passeur</span>
           <span class="valeur" data-compteur>{premier.passes} <small>passes</small></span>
           <span class="detail">{premier.nom} ({clubJ(premier)})</span>
         </div>
         <div class="avec-photo">
-          <PhotoJoueur ctx={ctx} j={decisif} taille={64} />
+          <PhotoJoueur ctx={ctx} j={decisif} taille={84} />
           <span class="etiquette">Le plus décisif</span>
           <span class="valeur" data-compteur>{decisifs(decisif)} <small>buts + passes</small></span>
           <span class="detail">{decisif.nom} ({clubJ(decisif)})</span>

@@ -18,7 +18,7 @@ const quand = `${avecJour ? fmt.majuscule(fmt.dateLongue(m.date)).replace(/ \d{4
   </div>
   {[["dom", 0], ["ext", 2]].map(([cote, k]) => (
     <div class={`cm-equipe ${res != null && res !== 0 && (res > 0) !== (cote === "dom") ? "perdant" : ""}`}>
-      <Club id={m[cote]} ctx={ctx} taille={24} />
+      <Club id={m[cote]} ctx={ctx} taille={28} />
       {pred && <span class="cm-proba">{fmt.pct(pred.p[k])}</span>}
     </div>
   ))}

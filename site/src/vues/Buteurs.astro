@@ -50,13 +50,13 @@ const nomsTop = (liste) => liste.filter((j) => j.buts === liste[0]?.buts && j.pe
     {buteur && (
       <div class="affichage">
         <div class="avec-photo">
-          <PhotoJoueur ctx={ctx} j={buteur} taille={64} />
+          <PhotoJoueur ctx={ctx} j={buteur} taille={84} />
           <span class="etiquette">{nomsTop(js).length > 1 ? "Meilleurs buteurs" : "Meilleur buteur"}</span>
           <span class="valeur" data-compteur>{buteur.buts} <small>buts</small></span>
           <span class="detail">{nomsTop(js).map((j) => `${j.nom} (${clubJ(j)})`).join(", ")}</span>
         </div>
         <div class="avec-photo">
-          <PhotoJoueur ctx={ctx} j={decisif} taille={64} />
+          <PhotoJoueur ctx={ctx} j={decisif} taille={84} />
           <span class="etiquette">Le plus décisif</span>
           <span class="valeur" data-compteur>{decisifs(decisif)} <small>buts + passes</small></span>
           <span class="detail">{decisif.nom} ({clubJ(decisif)})</span>

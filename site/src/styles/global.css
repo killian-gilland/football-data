@@ -588,3 +588,215 @@ th[aria-sort="ascending"]::after { content: " ▲"; }
 .credits-photos ul { margin: 8px 0 0; padding-left: 18px; columns: 2 280px; color: var(--encre-2); }
 .liens-journees { display: flex; flex-wrap: wrap; gap: 6px 18px; }
 .sur-titre a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+
+/* ==========================================================================================
+   Couche « Stade de nuit premium » : lumières de projecteurs, surfaces en relief, tuiles de
+   tableau d'affichage, match phare aux couleurs des clubs. Elle ne fait que redéfinir l'habillage :
+   la structure et les composants restent ceux du dessus.
+   ========================================================================================== */
+:root {
+  --rayon: 12px;
+  --rayon-l: 18px;
+  --craie: #070a0f;
+  --papier: #0e141c;
+  --papier-2: #151e29;
+  --trait: rgba(255, 255, 255, 0.065);
+  --trait-fort: rgba(255, 255, 255, 0.13);
+  --surface-haut: rgba(255, 255, 255, 0.04);
+  --ombre: 0 22px 44px -28px rgb(0 0 0 / 0.95), 0 2px 6px -3px rgb(0 0 0 / 0.6);
+  --reflet: inset 0 1px 0 rgba(255, 255, 255, 0.055);
+  --halo: rgba(245, 184, 61, 0.38);
+}
+:root[data-theme="light"] {
+  --craie: #eef1f5;
+  --papier: #ffffff;
+  --papier-2: #eef2f6;
+  --trait: #dde3ea;
+  --trait-fort: #c6cfd9;
+  --surface-haut: rgba(255, 255, 255, 0);
+  --ombre: 0 16px 34px -24px rgb(15 25 40 / 0.4), 0 1px 3px rgb(15 25 40 / 0.07);
+  --reflet: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --halo: rgba(240, 180, 41, 0.45);
+}
+
+/* Fond : deux projecteurs en haut de page (chaud à gauche, froid à droite) */
+body {
+  background:
+    radial-gradient(900px 420px at 12% -140px, rgba(245, 184, 61, 0.07), transparent 65%),
+    radial-gradient(900px 460px at 92% -160px, rgba(90, 150, 230, 0.08), transparent 65%),
+    var(--craie);
+}
+:root[data-theme="light"] body { background: var(--craie); }
+
+/* Bandeau : ciel de nuit éclairé */
+.bandeau {
+  background:
+    radial-gradient(ellipse 55% 150% at 82% -45%, rgba(245, 184, 61, 0.17), transparent 62%),
+    radial-gradient(ellipse 45% 130% at 8% -55%, rgba(140, 192, 255, 0.11), transparent 60%),
+    linear-gradient(180deg, #0c131c 0%, #070b11 100%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.barre { background: color-mix(in srgb, #080c12 82%, transparent); border-bottom-color: rgba(255, 255, 255, 0.07); }
+.nav a { border: 0; margin-block: 10px; padding: 0 13px; border-radius: 999px; transition: background 0.2s, color 0.2s; }
+.nav a:hover { background: rgba(255, 255, 255, 0.05); }
+.nav a[aria-current="page"] { color: var(--projecteur); background: rgba(245, 184, 61, 0.12); box-shadow: inset 0 0 0 1px rgba(245, 184, 61, 0.38), 0 0 18px -6px var(--halo); }
+@media (max-width: 860px) { .nav a { margin-block: 6px; } }
+.theme { border-radius: 999px; border-color: rgba(255, 255, 255, 0.12); }
+
+/* Titre de page plus imposant, avec un léger éclat */
+.tete { padding-block: 34px 38px; gap: 20px; }
+h1 { font-size: clamp(2.5rem, 6vw, 4.1rem); }
+.tete h1 { text-shadow: 0 0 34px rgba(245, 184, 61, 0.12); }
+
+/* Tableau d'affichage : tuiles séparées, vitrées */
+.affichage { gap: 10px; background: none; border: 0; border-radius: 0; overflow: visible; }
+.affichage > div {
+  position: relative; border-radius: var(--rayon); padding: 15px 17px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.065), rgba(255, 255, 255, 0.015));
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 18px 34px -26px rgb(0 0 0 / 0.9);
+}
+.affichage > div::before { content: ""; position: absolute; inset: 0 22% auto; height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--projecteur), transparent); opacity: 0.55; }
+.affichage .valeur { font-size: 2.5rem; text-shadow: 0 0 26px rgba(245, 184, 61, 0.16); }
+
+/* Titres de section : repère lumineux */
+.section > header > h2::before, main > h2::before {
+  content: ""; display: inline-block; width: 5px; height: 0.78em; margin-right: 11px; border-radius: 3px; vertical-align: 0.02em;
+  background: linear-gradient(180deg, #ffd46e, var(--projecteur)); box-shadow: 0 0 12px var(--halo);
+}
+
+/* Surfaces en relief : cartes, tableaux, listes de matchs */
+.carte, .tableau, .matchs, .carte-match {
+  border-radius: var(--rayon-l); border: 1px solid var(--trait);
+  background: linear-gradient(180deg, var(--surface-haut), transparent 55%), var(--papier);
+  box-shadow: var(--ombre), var(--reflet);
+}
+.carte { padding: 18px; }
+.carte-match { padding: 14px 16px; transition: transform 0.25s, box-shadow 0.25s, border-color 0.25s; }
+.carte-match:hover { border-color: rgba(245, 184, 61, 0.55); box-shadow: 0 0 0 1px rgba(245, 184, 61, 0.25), 0 22px 40px -22px var(--halo); }
+.tuiles > div { border-radius: var(--rayon); border: 1px solid var(--trait); background: linear-gradient(180deg, var(--surface-haut), transparent), var(--papier-2); }
+th { background: linear-gradient(180deg, var(--papier-2), color-mix(in srgb, var(--papier-2) 70%, var(--papier))); }
+tbody tr:hover td { background: color-mix(in srgb, var(--projecteur) 5%, var(--papier)); }
+.match:hover { background: color-mix(in srgb, var(--projecteur) 5%, transparent); }
+
+/* Scores : panneau lumineux (thème sombre) */
+:root:not([data-theme="light"]) .score:not(.vide) {
+  background: linear-gradient(180deg, #ffd776 0%, var(--score-fond) 52%, #d8961c 100%);
+  box-shadow: 0 6px 18px -8px rgba(245, 184, 61, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+.score { border-radius: 8px; }
+.score.vide { box-shadow: inset 0 0 0 1px var(--trait-fort); }
+
+/* Match phare : la carte baigne dans les couleurs des deux clubs */
+.match-phare {
+  border-radius: 24px; padding: 30px; color: var(--sur-gazon);
+  background:
+    radial-gradient(ellipse 48% 95% at 0% 45%, color-mix(in srgb, var(--c-dom, var(--dom)) 34%, transparent), transparent 72%),
+    radial-gradient(ellipse 48% 95% at 100% 45%, color-mix(in srgb, var(--c-ext, var(--ext)) 34%, transparent), transparent 72%),
+    radial-gradient(ellipse 40% 70% at 50% -10%, rgba(245, 184, 61, 0.14), transparent 70%),
+    linear-gradient(180deg, #131c27 0%, #0a0f16 100%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 30px 60px -34px rgb(0 0 0 / 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.match-phare:hover { border-color: rgba(245, 184, 61, 0.6); box-shadow: 0 0 0 1px rgba(245, 184, 61, 0.25), 0 30px 60px -30px var(--halo); }
+.match-phare .tres-discret, .match-phare .heure { color: #9fb0c1; }
+.match-phare .proba-legende { color: #a9b4c0; }
+.match-phare .proba-legende b { color: #eef2f6; }
+.mp-equipe .logo-club { width: 104px; height: 104px; filter: drop-shadow(0 12px 20px rgb(0 0 0 / 0.65)); }
+.mp-nom { font-size: clamp(1.4rem, 3.8vw, 2.3rem); }
+.mp-pct { font-size: 2.1rem; text-shadow: 0 0 22px var(--halo); }
+@media (max-width: 600px) { .mp-equipe .logo-club { width: 60px; height: 60px; } .match-phare { padding: 18px; border-radius: 18px; } }
+
+/* Pastilles, boutons, forme */
+.puce { background: linear-gradient(180deg, var(--surface-haut), transparent), var(--papier); border-color: var(--trait-fort); }
+.puce[aria-current="true"] { box-shadow: 0 0 16px -4px var(--halo); }
+.bouton-plus { border-radius: 999px; background: linear-gradient(180deg, var(--surface-haut), transparent), var(--papier); box-shadow: var(--ombre); }
+.forme b { border-radius: 5px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22); }
+.enjeu { border-radius: 999px; padding: 3px 9px; box-shadow: 0 0 14px -4px var(--halo); }
+
+/* Photos des joueurs : cerclées, celle du héros auréolée */
+.photo-joueur { border: 0; box-shadow: 0 0 0 2px var(--papier), 0 0 0 3px var(--trait-fort); }
+.affichage .avec-photo > .photo-joueur { box-shadow: 0 0 0 3px #0a1018, 0 0 0 4px var(--projecteur), 0 12px 26px -8px var(--halo); }
+
+/* Pied de page */
+.pied { background: linear-gradient(180deg, #0a0f16, #06090d); border-top-color: rgba(255, 255, 255, 0.07); }
+
+/* ==========================================================================================
+   Thème clair : « stade en plein jour ». Même habillage que la nuit (tuiles, relief, couleurs des
+   clubs), mais tout passe au clair : bandeau ensoleillé, surfaces blanches, ombres douces. Les scores
+   restent un panneau sombre à chiffres dorés (un tableau d'affichage, de jour comme de nuit). L'or
+   des textes est plus foncé (--or) pour rester lisible sur fond blanc.
+   ========================================================================================== */
+:root { --or: var(--projecteur); }
+:root[data-theme="light"] {
+  --gazon: #ffffff;
+  --gazon-2: #e3e8ee;
+  --sur-gazon: #0e141b;
+  --sur-gazon-2: #5d6a78;
+  --or: #a86f00;
+  --score-fond: #111a24;
+  --score-texte: #ffcc4d;
+}
+:root[data-theme="light"] body {
+  background:
+    radial-gradient(900px 420px at 12% -140px, rgba(240, 180, 41, 0.14), transparent 65%),
+    radial-gradient(900px 460px at 92% -160px, rgba(42, 120, 214, 0.10), transparent 65%),
+    var(--craie);
+}
+:root[data-theme="light"] .bandeau {
+  background:
+    radial-gradient(ellipse 55% 150% at 82% -45%, rgba(240, 180, 41, 0.24), transparent 62%),
+    radial-gradient(ellipse 45% 130% at 8% -55%, rgba(42, 120, 214, 0.10), transparent 60%),
+    linear-gradient(180deg, #ffffff 0%, #f1f4f8 100%);
+  border-bottom-color: #e3e8ee;
+}
+:root[data-theme="light"] .barre { background: rgba(255, 255, 255, 0.86); border-bottom-color: #e6eaf0; }
+:root[data-theme="light"] .nav a:hover { background: rgba(14, 20, 27, 0.05); }
+:root[data-theme="light"] .nav a[aria-current="page"] { color: var(--or); background: rgba(240, 180, 41, 0.16); box-shadow: inset 0 0 0 1px rgba(240, 180, 41, 0.55); }
+:root[data-theme="light"] .theme { border-color: #d5dce4; }
+:root[data-theme="light"] .logo b,
+:root[data-theme="light"] .tete .sur-titre,
+:root[data-theme="light"] .etiquette-j { color: var(--or); }
+/* L'infobulle reste sombre dans les deux thèmes : ses textes gardent les couleurs de nuit */
+:root[data-theme="light"] .tip .tip-titre, :root[data-theme="light"] .tip .tip-detail { color: #9fb0c1; }
+:root[data-theme="light"] .tete h1 { text-shadow: none; }
+:root[data-theme="light"] .choix-saison select { background: #ffffff; border-color: #d5dce4; }
+
+/* Tuiles du tableau d'affichage */
+:root[data-theme="light"] .affichage > div {
+  background: linear-gradient(180deg, #ffffff, #f7f9fc); border-color: #e3e8ee;
+  box-shadow: 0 16px 30px -24px rgb(15 25 40 / 0.45), inset 0 1px 0 #ffffff;
+}
+:root[data-theme="light"] .affichage .valeur { text-shadow: none; }
+:root[data-theme="light"] .affichage .avec-photo > .photo-joueur { box-shadow: 0 0 0 3px #ffffff, 0 0 0 4px var(--projecteur), 0 10px 22px -8px rgba(240, 180, 41, 0.55); }
+
+/* Bandeau des scores et panneaux de score */
+:root[data-theme="light"] .bandeau-scores { background: #ffffff; border-color: #e3e8ee; }
+:root[data-theme="light"] .item-score { border-right-color: #e3e8ee; }
+:root[data-theme="light"] .item-score:hover { background: #f1f4f8; }
+:root[data-theme="light"] .score:not(.vide) {
+  background: linear-gradient(180deg, #223042 0%, #111a24 100%);
+  box-shadow: 0 6px 16px -8px rgb(14 22 32 / 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+/* Match phare clair, teinté aux couleurs des deux clubs */
+:root[data-theme="light"] .match-phare {
+  color: var(--encre);
+  background:
+    radial-gradient(ellipse 48% 95% at 0% 45%, color-mix(in srgb, var(--c-dom, var(--dom)) 20%, transparent), transparent 72%),
+    radial-gradient(ellipse 48% 95% at 100% 45%, color-mix(in srgb, var(--c-ext, var(--ext)) 20%, transparent), transparent 72%),
+    radial-gradient(ellipse 40% 70% at 50% -10%, rgba(240, 180, 41, 0.18), transparent 70%),
+    linear-gradient(180deg, #ffffff 0%, #f4f7fb 100%);
+  border-color: #e1e6ec;
+  box-shadow: 0 26px 50px -34px rgb(15 25 40 / 0.5), inset 0 1px 0 #ffffff;
+}
+:root[data-theme="light"] .match-phare:hover { box-shadow: 0 0 0 1px rgba(240, 180, 41, 0.45), 0 26px 50px -30px rgba(240, 180, 41, 0.5); }
+:root[data-theme="light"] .match-phare .tres-discret,
+:root[data-theme="light"] .match-phare .heure { color: var(--encre-3); }
+:root[data-theme="light"] .match-phare .proba-legende { color: var(--encre-2); }
+:root[data-theme="light"] .match-phare .proba-legende b { color: var(--encre); }
+:root[data-theme="light"] .mp-equipe .logo-club { filter: drop-shadow(0 10px 14px rgb(15 25 40 / 0.22)); }
+:root[data-theme="light"] .mp-pct { color: var(--or); text-shadow: none; }
+
+/* Pied de page */
+:root[data-theme="light"] .pied { background: linear-gradient(180deg, #ffffff, #eef2f6); border-top-color: #e3e8ee; }

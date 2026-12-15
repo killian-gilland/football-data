@@ -1,7 +1,7 @@
 ---
 // Photo ronde d'un joueur (Wikimedia Commons, licence libre) ; initiales quand il n'y en a pas.
 // Le crédit (auteur, licence) s'affiche au survol et dans la liste « Crédits photos » de la page.
-const { ctx, j, taille = 30 } = Astro.props;
+const { ctx, j, taille = 36 } = Astro.props;
 const p = ctx.photo(j);
 const initiales = (j.nom ?? "?").split(/\s+/).filter(Boolean).map((m) => m[0]).slice(0, 2).join("").toUpperCase();
 ---
