@@ -176,3 +176,16 @@ def test_ancienne_photo_sans_visage_retentee_avec_le_secours(tmp_path, monkeypat
 def test_detection_de_secours_sur_image_unie():
     import numpy as np
     assert photos._visages_secours(np.full((300, 200), 128, dtype=np.uint8), 200) == []
+
+
+def test_a_valider_liste_les_vignettes_de_secours_en_attente(tmp_path, monkeypatch):
+    rep = tmp_path
+    for k in ("1", "2", "3", "4"):
+        (rep / photos._fichier_local(k)).write_bytes(b"x")
+    cache = {"1": {"nom": "Bruno", "par_secours": True, "page": "p1"},
+             "2": {"nom": "Alice", "par_secours": True},
+             "3": {"nom": "Validé", "par_secours": True},
+             "4": {"nom": "Normal", "par_secours": False}}
+    monkeypatch.setattr(photos, "validees_secours", lambda cid: {"3"})
+    monkeypatch.setattr(photos, "exclusions", lambda cid: set())
+    assert [x["nom"] for x in photos.a_valider(cache, "fr-ligue1", rep)] == ["Alice", "Bruno"]

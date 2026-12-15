@@ -586,3 +586,5 @@ th[aria-sort="ascending"]::after { content: " ▲"; }
 .affichage .avec-photo > .photo-joueur { grid-column: 2; grid-row: 1 / span 3; align-self: center; border-color: var(--projecteur); }
 .credits-photos { font-size: var(--t-s); }
 .credits-photos ul { margin: 8px 0 0; padding-left: 18px; columns: 2 280px; color: var(--encre-2); }
+.liens-journees { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.sur-titre a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }

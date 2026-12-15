@@ -361,6 +361,16 @@ def validees_secours(cid: str, dossier: Path = DOSSIER_CONFIG) -> set[str]:
     return set((_lire_yaml(chemin).get(cid) or {}).keys()) if chemin.exists() else set()
 
 
+def a_valider(cache: dict, cid: str, rep: Path) -> list[dict]:
+    """Vignettes trouvées par la détection de secours qui attendent une vérification à l'œil (ni validées ni
+    exclues). Écrites dans a_valider.json : le workflow en fait une issue GitHub."""
+    exclus, validees = exclusions(cid), validees_secours(cid)
+    return [{"cle": k, "nom": c.get("nom"), "fichier": _fichier_local(k), "page": c.get("page")}
+            for k, c in sorted(cache.items(), key=lambda x: x[1].get("nom") or "")
+            if c.get("par_secours") and not c.get("sans_visage") and k not in exclus and k not in validees
+            and (rep / _fichier_local(k)).exists()]
+
+
 def _publier(cache: dict, rep: Path, pub: Path, cid: str) -> dict[str, dict]:
     exclus = exclusions(cid)
     validees = validees_secours(cid)
@@ -402,4 +412,11 @@ def mettre_a_jour(comp: Competition, joueurs: list[dict], hors_ligne: bool = Fal
         alertes += _rechercher(cache, joueurs, get, dormir, aujourd_hui or date.today(), sauver)
         alertes += _telecharger(cache, rep, get, telecharger, dormir, sauver)
         sauver()
+    attente = a_valider(cache, comp.id, rep)
+    if rep.exists() or attente:
+        rep.mkdir(parents=True, exist_ok=True)
+        (rep / "a_valider.json").write_text(json.dumps(attente, ensure_ascii=False, indent=1), encoding="utf-8")
+    if attente:
+        alertes.append(f"Photos : {len(attente)} vignette(s) de la détection de secours à vérifier "
+                       "(config/corrections/photos_secours.yaml).")
     return _publier(cache, rep, pub, comp.id), alertes

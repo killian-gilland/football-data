@@ -22,41 +22,46 @@ const segs = [
       </span>
     ))}
   </div>
-  {!grande && (
-    <div class="proba-legende">
-      <span>{!compact && `${dom} `}<b>{fmt.pct(a)}</b></span>
-      <span>{compact ? "nul " : "Nul "}<b>{fmt.pct(n)}</b></span>
-      <span>{!compact && `${ext} `}<b>{fmt.pct(b)}</b></span>
-    </div>
-  )}
-  {grande && (
-    // Chaque libellé sous son segment : les équipes aux deux bouts, « Nul » sous le milieu du segment gris.
-    <div class="proba-legende alignee">
-      <span>{dom}{a < SEUIL && <> <b>{fmt.pct(a)}</b></>}</span>
-      <span class="nul" style={`left:${centreNul.toFixed(1)}%`}>Nul{n < SEUIL && <> <b>{fmt.pct(n)}</b></>}</span>
-      <span>{ext}{b < SEUIL && <> <b>{fmt.pct(b)}</b></>}</span>
-    </div>
-  )}
+  {/* Légende calée sur la barre : domicile à gauche, « nul » centré sous le segment gris, extérieur à droite
+       (le script plus bas décale « nul » s'il touche un autre libellé). */}
+  <div class="proba-legende alignee">
+    {grande ? (
+      <>
+        <span>{dom}{a < SEUIL && <> <b>{fmt.pct(a)}</b></>}</span>
+        <span class="nul" style={`left:${centreNul.toFixed(1)}%`}>Nul{n < SEUIL && <> <b>{fmt.pct(n)}</b></>}</span>
+        <span>{ext}{b < SEUIL && <> <b>{fmt.pct(b)}</b></>}</span>
+      </>
+    ) : (
+      <>
+        <span>{!compact && `${dom} `}<b>{fmt.pct(a)}</b></span>
+        <span class="nul" style={`left:${centreNul.toFixed(1)}%`}>{compact ? "nul " : "Nul "}<b>{fmt.pct(n)}</b></span>
+        <span>{!compact && `${ext} `}<b>{fmt.pct(b)}</b></span>
+      </>
+    )}
+  </div>
 </div>
 
 <script>
-  // « Nul » reste sous son segment, mais se décale juste assez pour ne pas toucher un nom d'équipe (écrans étroits).
-  function placer() {
-    for (const leg of document.querySelectorAll(".proba-legende.alignee")) {
-      const [g, nul, d] = leg.children;
-      nul.style.transform = "translateX(-50%)";
-      const boite = leg.getBoundingClientRect();
-      const rg = g.getBoundingClientRect(), rn = nul.getBoundingClientRect(), rd = d.getBoundingClientRect();
-      const marge = 8;
-      let decalage = 0;
+  // « Nul » reste sous son segment, mais se décale juste assez pour ne pas toucher un autre libellé (écrans
+  // étroits, petites barres). Sans place du tout, il passe sur une seconde ligne. Recalculé quand la légende
+  // change de taille (fenêtre redimensionnée, ligne dépliée par « Afficher plus »).
+  function placer(leg) {
+    const [g, nul, d] = leg.children;
+    if (!nul || !leg.offsetWidth) return;  // légende cachée : on attendra qu'elle s'affiche
+    nul.style.transform = "translateX(-50%)";
+    const rg = g.getBoundingClientRect(), rn = nul.getBoundingClientRect(), rd = d.getBoundingClientRect();
+    const marge = 6;
+    const serree = rg.right + marge + rn.width + marge > rd.left;
+    leg.classList.toggle("serree", serree);
+    let decalage = 0;
+    if (!serree) {
       if (rn.right > rd.left - marge) decalage = rd.left - marge - rn.right;
       if (rn.left + decalage < rg.right + marge) decalage = rg.right + marge - rn.left;
-      // Pas la place du tout entre les deux noms : « Nul » passe sous la barre, sur une seconde ligne
-      leg.classList.toggle("serree", rg.right + marge + rn.width + marge > rd.left || boite.width === 0);
-      nul.style.transform = `translateX(calc(-50% + ${decalage}px))`;
     }
+    nul.style.transform = `translateX(calc(-50% + ${decalage}px))`;
   }
-  placer();
-  addEventListener("resize", placer);
-  document.fonts?.ready.then(placer);
+  const legendes = document.querySelectorAll(".proba-legende.alignee");
+  const observateur = "ResizeObserver" in window ? new ResizeObserver((es) => es.forEach((e) => placer(e.target))) : null;
+  legendes.forEach((l) => (observateur ? observateur.observe(l) : placer(l)));
+  document.fonts?.ready.then(() => legendes.forEach(placer));
 </script>

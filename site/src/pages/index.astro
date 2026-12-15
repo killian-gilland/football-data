@@ -50,7 +50,7 @@ const zonesParRang = Object.fromEntries(classement.lignes.map((l) => [l.rang, l.
 >
   <Fragment slot="tete">
     {resultats.length > 0 && (
-      <div class="bandeau-scores" aria-label={`Résultats de la ${accueil.derniere_journee}e journée`}>
+      <div class="bandeau-scores" aria-label={`Résultats de la ${fmt.ordinal(accueil.derniere_journee)} journée`}>
         <div class="defile">
           {[0, 1].map((copie) => resultats.map((m, k) => (
             <a href={ctx.lienMatch(m.id)} class="item-score" aria-hidden={copie === 1 ? "true" : undefined} tabindex={copie === 1 ? -1 : undefined}>
@@ -63,8 +63,12 @@ const zonesParRang = Object.fromEntries(classement.lignes.map((l) => [l.rang, l.
     )}
     <div style="display:grid;gap:6px">
       <span class="sur-titre">{meta.competition.nom} · saison {meta.saison}</span>
-      <h1>{accueil.journee_courante ? `${accueil.journee_courante}e journée` : "Saison en cours"}</h1>
+      <h1>{accueil.journee_courante ? `${fmt.ordinal(accueil.journee_courante)} journée` : "Saison en cours"}</h1>
       {periode && <p>{periode} · {matchsJournee.length} matchs · nos probabilités pour chacun</p>}
+      <p class="liens-journees">
+        {accueil.journee_courante && <a class="lien-suite" href={`/${s}/journees/${accueil.journee_courante}/`}>{accueil.journee_courante === accueil.derniere_journee ? "Enjeux et bilan provisoire" : "Enjeux"} de la {fmt.ordinal(accueil.journee_courante)} journée →</a>}
+        {accueil.derniere_journee && accueil.derniere_journee !== accueil.journee_courante && <a class="lien-suite" href={`/${s}/journees/${accueil.derniere_journee}/`}>Bilan de la {fmt.ordinal(accueil.derniere_journee)} journée →</a>}
+      </p>
     </div>
     <div class="affichage">
       <div>
